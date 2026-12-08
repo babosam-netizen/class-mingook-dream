@@ -25,6 +25,7 @@ import LegislativeBoardModal from './components/phase3/LegislativeBoardModal'
 import TVBoardPage from './pages/TVBoardPage'
 import JourneyViewPage from './pages/JourneyViewPage'
 import TVExecutiveBoardPage from './pages/TVExecutiveBoardPage'
+import ReflectionCardNewsPage from './pages/ReflectionCardNewsPage'
 import './App.css'
 
 function App() {
@@ -34,6 +35,8 @@ function App() {
   const role = useGameStore((s) => s.role)
   const countryName = useGameStore((s) => s.config?.countryName || s.roomData?.config?.countryName)
   const className = useGameStore((s) => s.roomData?.className)
+  const hash = typeof window !== 'undefined' ? window.location.hash : ''
+  const isCardNewsWindow = hash.startsWith('#/reflection-cardnews')
 
   // Firebase Auth 준비 완료 여부
   const [authReady, setAuthReady] = useState(false)
@@ -57,22 +60,32 @@ function App() {
 
   // Auth 준비 완료 후 저장된 roomCode로 Firebase 구독 시작
   useEffect(() => {
-    if (authReady && roomCode && typeof attachListener === 'function') {
+    if (authReady && roomCode && !isCardNewsWindow && typeof attachListener === 'function') {
       attachListener(roomCode)
     }
-  }, [authReady, roomCode, attachListener])
+  }, [authReady, roomCode, attachListener, isCardNewsWindow])
 
   // TV 송출용 새 창인지 감지 — globals 미마운트
-  const hash = typeof window !== 'undefined' ? window.location.hash : ''
   const isTVBoardWindow = hash.startsWith('#/tv-board') || hash.startsWith('#/debate-timer-tv') || hash.startsWith('#/tv-executive-board')
 
   // 탭 제목 — 역할(교사/학생) + 학급의 나라 이름으로 구분
   useEffect(() => {
-    if (isTVBoardWindow) return
+    if (isTVBoardWindow || isCardNewsWindow) return
     const tail = (countryName && String(countryName).trim()) || (className && String(className).trim()) || '작은 대한민국'
     const prefix = role === 'teacher' ? '민국이의 꿈 (교사)' : role === 'student' ? '민국이의 꿈 (학생)' : '민국이의 꿈'
     document.title = `${prefix} - ${tail}`
-  }, [role, countryName, className, isTVBoardWindow])
+  }, [role, countryName, className, isTVBoardWindow, isCardNewsWindow])
+
+  if (isCardNewsWindow) {
+    return (
+      <HashRouter>
+        <Routes>
+          <Route path="/reflection-cardnews" element={authReady
+            ? <ReflectionCardNewsPage /> : <p role="status" className="p-6">불러오는 중...</p>} />
+        </Routes>
+      </HashRouter>
+    )
+  }
 
   if (isTVBoardWindow) {
     return (

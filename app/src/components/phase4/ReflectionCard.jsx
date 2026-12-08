@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import useGameStore from '../../store/gameStore'
 import { updateAt } from '../../lib/rtdb-helpers'
 import { REFLECTION_COLORS } from './ReflectionStructuredEditor'
-import { formatCanvaEmbedUrl } from '../../lib/canva-embed'
+import { formatCanvaViewUrl } from '../../lib/canva-embed'
 import CommentList from '../phase1/CommentList'
 import ReflectionStructuredEditor from './ReflectionStructuredEditor'
 
@@ -12,6 +13,48 @@ const EMOJIS = [
   { key: 'lightbulb', emoji: '💡' },
   { key: 'thumbsup',  emoji: '👍' },
 ]
+const PREVIEW_HEIGHT = 384
+
+function ReflectionBody({ children }) {
+  const contentRef = useRef(null)
+  const toggleRef = useRef(null)
+  const contentId = useId()
+  const [expanded, setExpanded] = useState(false)
+  const [canExpand, setCanExpand] = useState(false)
+
+  useEffect(() => {
+    const content = contentRef.current
+    if (!content) return
+    const observer = new ResizeObserver(() => {
+      setCanExpand(content.getBoundingClientRect().height > PREVIEW_HEIGHT)
+    })
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [])
+
+  const toggleExpanded = () => {
+    setExpanded(!expanded)
+    if (expanded) {
+      requestAnimationFrame(() => toggleRef.current?.scrollIntoView({ block: 'nearest' }))
+    }
+  }
+
+  return (
+    <>
+      <div id={contentId} style={expanded ? undefined : { maxHeight: PREVIEW_HEIGHT, overflow: 'hidden' }}>
+        <div ref={contentRef} className="flow-root">{children}</div>
+      </div>
+      {canExpand && (
+        <button ref={toggleRef} type="button" onClick={toggleExpanded}
+          aria-expanded={expanded} aria-controls={contentId}
+          className="mt-2 mb-2 inline-flex items-center gap-1 text-sm font-semibold text-pink-700 hover:text-pink-900">
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {expanded ? '접기' : '자세히 보기'}
+        </button>
+      )}
+    </>
+  )
+}
 
 function TagBadge({ tag }) {
   if (!tag) return null
@@ -20,7 +63,7 @@ function TagBadge({ tag }) {
     : <span className="inline-block text-[9px] px-1 py-0.5 bg-orange-100 text-orange-700 rounded font-bold ml-1">의견</span>
 }
 
-function ReflectionCard({ reflection }) {
+function ReflectionCard({ reflection, commentsData, cardNewsSort = 'recent' }) {
   const role        = useGameStore((s) => s.role)
   const roomCode    = useGameStore((s) => s.roomCode)
   const myStudentId = useGameStore((s) => s.myStudentId)
@@ -30,7 +73,8 @@ function ReflectionCard({ reflection }) {
   const empathy   = reflection.empathy || {}
   const myReact   = reflection.empathyVoters?.[myStudentId] || null
   const isOwn     = reflection.authorStudentId === myStudentId
-  const canvaUrl  = reflection.canvaUrl ? formatCanvaEmbedUrl(reflection.canvaUrl) : ''
+  const canvaUrl  = formatCanvaViewUrl(reflection.canvaUrl)
+  const cardNewsParams = new URLSearchParams({ room: roomCode || '', reflectionId: reflection.id, sort: cardNewsSort })
 
   const onReact = async (key) => {
     if (!myStudentId) return
@@ -51,7 +95,7 @@ function ReflectionCard({ reflection }) {
   // 수정 모드
   if (editing) {
     return (
-      <div className="p-4 rounded-2xl border-2 border-pink-300 shadow-md break-inside-avoid mb-4 bg-white">
+      <div className="min-w-0 p-4 rounded-2xl border-2 border-pink-300 shadow-md bg-white wrap-anywhere">
         <ReflectionStructuredEditor
           existingReflection={reflection}
           onEditDone={() => setEditing(false)}
@@ -61,7 +105,7 @@ function ReflectionCard({ reflection }) {
   }
 
   return (
-    <article className={`p-4 rounded-2xl border-2 shadow-sm break-inside-avoid mb-4 ${colorMeta.cls}`}>
+    <article className={`min-w-0 p-4 rounded-2xl border-2 shadow-sm wrap-anywhere ${colorMeta.cls}`}>
       {/* 상단 배지들 */}
       <div className="flex flex-wrap gap-1 mb-2">
         {reflection.isPrivate && (
@@ -75,16 +119,15 @@ function ReflectionCard({ reflection }) {
         )}
       </div>
 
-      {/* 캔바 카드뉴스 — 갤러리에서 바로 보이도록 펼친 상태 */}
+      {/* 카드뉴스는 별도 창에서 한 사람씩 불러온다. */}
       {canvaUrl && (
-        <div className="mb-3 rounded-xl overflow-hidden border border-white/80">
-          <div className="text-xs text-violet-700 font-bold px-2 py-1 bg-white/60">🎨 카드뉴스</div>
-          <div className="aspect-video">
-            <iframe src={canvaUrl} className="w-full h-full" frameBorder="0" allowFullScreen title="카드뉴스" />
-          </div>
-        </div>
+        <a href={`#/reflection-cardnews?${cardNewsParams}`} target="_blank" rel="noopener noreferrer"
+          className="mb-3 inline-flex items-center gap-2 rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50">
+          <ExternalLink size={16} />카드뉴스 보기
+        </a>
       )}
 
+      <ReflectionBody>
       {/* 구조적 정리글 (신규) */}
       {reflection.p1?.main && (
         <div className="space-y-2 mb-2">
@@ -135,6 +178,7 @@ function ReflectionCard({ reflection }) {
           <p className="text-sm whitespace-pre-wrap mt-1 bg-white/60 p-2 rounded">{reflection.finalEssay}</p>
         </div>
       )}
+      </ReflectionBody>
 
       {/* 반려 메모 (본인에게만 표시) */}
       {isOwn && reflection.rejectMemo && reflection.status === 'rejected' && (
@@ -178,6 +222,7 @@ function ReflectionCard({ reflection }) {
           targetId={reflection.id}
           allowReplies
           ownerStudentId={reflection.authorStudentId}
+          commentsData={commentsData}
         />
       </div>
     </article>

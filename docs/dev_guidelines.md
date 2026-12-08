@@ -373,15 +373,15 @@ const c = colorMap[color] || colorMap.indigo
 
 ## 9. 배포 워크플로
 
-> **⚠️ 2026-07-10부로 배포 방식이 바뀌었다.** 아래는 옛 NAS `deploy.sh` 수동 배포 방식이며 더 이상 사용하지 않는다. 현재는 **GitHub 저장소 main 브랜치에 `git push`하면 연결된 정적 호스팅(Cloudflare Pages 등)이 자동으로 빌드·배포**한다. 즉 코드 수정 → 커밋 → `git push origin main`까지만 하면 끝 — 로컬에서 `npm run build`를 수동 실행하거나 산출물을 어딘가로 복사할 필요가 없다.
+> **⚠️ 2026-07-10부로 배포 방식이 바뀌었다.** 아래는 옛 서버 `deploy.sh` 수동 배포 방식이며 더 이상 사용하지 않는다. 현재는 **GitHub 저장소 main 브랜치에 `git push`하면 연결된 정적 호스팅(Cloudflare Pages 등)이 자동으로 빌드·배포**한다. 즉 코드 수정 → 커밋 → `git push origin main`까지만 하면 끝 — 로컬에서 `npm run build`를 수동 실행하거나 산출물을 어딘가로 복사할 필요가 없다.
 >
 > - 배포 여부/진행 상황은 연결된 호스팅 서비스(Cloudflare Pages 등) 대시보드에서 확인한다.
 > - `app/src/lib/build-info.js`의 `APP_BUILD`는 여전히 사람이 보는 버전 표시용이므로, 의미 있는 변경 시 수동으로 올려준다(자동 증가 아님).
-> - `uploads/`(레거시 이미지)·`fetch_meta.php`(PHP)만 예외적으로 NAS에서 계속 서비스되며, 이 두 가지는 배포 파이프라인과 무관하다.
+> - `uploads/`(레거시 이미지)·`fetch_meta.php`(PHP)만 예외적으로 배포 폴더에서 계속 서비스되며, 이 두 가지는 배포 파이프라인과 무관하다.
 >
-> 아래 옛 `deploy.sh` 관련 내용은 과거 기록(NAS 단독 배포 시절) 참고용으로만 남겨둔다.
+> 아래 옛 `deploy.sh` 관련 내용은 과거 기록(서버 단독 배포 시절) 참고용으로만 남겨둔다.
 
-### (레거시) 옛 NAS 배포 명령
+### (레거시) 옛 배포 명령
 
 ```bash
 cd ~/class_democra_dev/app && bash deploy.sh

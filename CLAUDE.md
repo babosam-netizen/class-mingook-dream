@@ -10,17 +10,17 @@
 
 ## 1. 디렉토리 구조 (개발/배포 분리)
 
-> **⚠️ 배포 방식 변경(2026-07-10):** 앱 배포는 더 이상 NAS(`deploy.sh` + `dist/` 수동 복사) 방식을 쓰지 않는다. **이 GitHub 저장소(main 브랜치)에 `git push`하면 연결된 정적 호스팅(Cloudflare Pages 등)에서 자동으로 빌드·배포된다.** 즉 코드 변경 완료 → 커밋 → `git push`까지만 하면 배포가 끝나며, `npm run build`를 로컬에서 수동 실행하거나 NAS `app/` 폴더에 산출물을 복사할 필요가 없다. `uploads/`(레거시 이미지)와 `fetch_meta.php`(PHP 필요)만 여전히 NAS에서 서비스된다.
+> **⚠️ 배포 방식 변경(2026-07-10):** 앱 배포는 더 이상 서버(`deploy.sh` + `dist/` 수동 복사) 방식을 쓰지 않는다. **이 GitHub 저장소(main 브랜치)에 `git push`하면 연결된 정적 호스팅(Cloudflare Pages)에서 자동으로 빌드·배포된다.** 즉 코드 변경 완료 → 커밋 → `git push`까지만 하면 배포가 끝나며, `npm run build`를 로컬에서 수동 실행하거나 서버 `app/` 폴더에 산출물을 복사할 필요가 없다. `uploads/`(레거시 이미지)와 `fetch_meta.php`(PHP 필요)만 여전히 배포 폴더에서 서비스된다.
 
 economy_stock에서 검증된 패턴을 그대로 따른다. **배포 폴더에서 직접 npm install 금지** — node_modules 병목과 심볼릭 링크 에러가 발생한다.
 
 | 경로 | 역할 |
 |---|---|
 | `~/class_democra_dev/app/` (또는 이 저장소의 `app/`) | **로컬 개발 환경**. Vite 개발 서버·`npm install`·코드 편집·git 커밋/푸시 모두 여기서 |
-| GitHub 저장소 main 브랜치 | **배포 트리거**. `git push` 시 연결된 정적 호스팅이 자동으로 빌드·배포 (수동 `dist/` 복사 불필요) |
-| `<배포경로>/uploads/` | **레거시 이미지 보관 폴더(NAS)**. 과거 업로드된 포스터·증거 사진 표시용으로만 유지(신규 업로드 없음). ⚠️ 삭제 금지 |
+| GitHub 저장소 main 브랜치 | **배포 트리거**. `git push` 시 Cloudflare Pages(`class-democra` 프로젝트, `<배포주소>`)가 자동으로 빌드·배포 (수동 `dist/` 복사 불필요) |
+| `<배포경로>/uploads/` | **레거시 이미지 보관 폴더(서버)**. 과거 업로드된 포스터·증거 사진 표시용으로만 유지(신규 업로드 없음). ⚠️ 삭제 금지 |
 | ~~`업로드엔드포인트`~~ | **제거됨**(v1.7.33). 이미지 업로드 기능 폐지 — 포스터·증거는 Canva 임베드/이미지 URL로 처리 |
-| `<배포경로>/fetch_meta.php` | 링크 미리보기 메타 추출 PHP(선택, NAS에서 계속 서비스). 실패 시 microlink로 자동 fallback |
+| `<배포경로>/fetch_meta.php` | 링크 미리보기 메타 추출 PHP(선택, 배포 폴더에서 계속 서비스). 실패 시 microlink로 자동 fallback |
 | `<배포경로>/docs/` | **문서 저장소**. PRD, 컨텍스트, 변경 히스토리, 작업 큐 |
 | `<배포경로>/CLAUDE.md` | 본 문서. 작업 진입점 |
 
@@ -33,7 +33,7 @@ economy_stock에서 검증된 패턴을 그대로 따른다. **배포 폴더에�
 - **이미지 업로드 서버 없음**(v1.7.33~). 포스터·사법부 증거는 **Canva 임베드 또는 이미지 직접 주소(URL) 붙여넣기**로 처리 → 업로드 백엔드 불필요(정적 호스팅·포크 배포에서 그대로 작동). 과거 `업로드엔드포인트`(서버 PHP)는 폐지.
 - Firebase Auth·Storage는 **사용 안 함** — 데이터는 RTDB, 이미지는 Canva/URL
 - 학생 인증: 반 코드 + 번호 + 이름으로 자체 식별
-- 호스팅: **Cloudflare Pages 등 정적 호스팅에 이 GitHub 저장소를 연결 — main 브랜치 `git push` 시 자동 빌드·배포**(2026-07-10부터, NAS 수동 배포는 더 이상 사용 안 함). 포크본도 동일한 방식으로 각자 호스팅에 연결하면 됨
+- 호스팅: **Cloudflare Pages(`<배포주소>`)에 이 GitHub 저장소를 연결 — main 브랜치 `git push` 시 자동 빌드·배포**(2026-07-10부터, 서버 수동 배포는 더 이상 사용 안 함). 포크본도 동일한 방식으로 각자 호스팅에 연결하면 됨
 
 economy_stock의 `package.json`·`src/lib/firebase.js`·`src/store/gameStore.js` 패턴을 베이스로 시작한다.
 

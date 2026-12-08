@@ -15,11 +15,13 @@ import DiscussionPrompt from '../components/shared/DiscussionPrompt'
 import StudentWorkflowProgress from '../components/shared/StudentWorkflowProgress'
 import HighlightBox from '../components/shared/HighlightBox'
 import { useWorkflow } from '../lib/use-workflow'
+import { getReflectionGalleryEntries } from '../lib/reflection-gallery'
 
 const SORTS = [
   { id: 'recent',  label: '최신순' },
   { id: 'empathy', label: '공감 많은 순' },
 ]
+const EMPTY_COMMENTS = Object.freeze({})
 
 // 워크플로 단계 → 학생용 안내 라벨
 const STEP_GUIDE = {
@@ -66,25 +68,8 @@ function ReflectionPage({ previewMode = false }) {
   )
 
   // 갤러리용 필터 + 정렬
-  const reflections = useMemo(() => {
-    const arr = Object.entries(reflectionsMap).map(([id, r]) => ({ id, ...r }))
-    const visible = arr.filter((r) => {
-      if (isTeacher)                     return true
-      if (r.status !== 'approved')        return r.authorStudentId === myStudentId
-      if (r.isPrivate)                    return r.authorStudentId === myStudentId
-      return true
-    })
-    if (sort === 'empathy') {
-      return visible.sort((a, b) => {
-        const aSum = Object.values(a.empathy || {}).reduce((s, n) => s + (n || 0), 0)
-        const bSum = Object.values(b.empathy || {}).reduce((s, n) => s + (n || 0), 0)
-        return bSum - aSum
-      })
-    }
-    return visible.sort((a, b) =>
-      (b.approvedAt || b.updatedAt || b.createdAt || 0) - (a.approvedAt || a.updatedAt || a.createdAt || 0)
-    )
-  }, [reflectionsMap, isTeacher, myStudentId, sort])
+  const reflections = useMemo(() => getReflectionGalleryEntries(reflectionsMap, { isTeacher, myStudentId, sort }),
+    [reflectionsMap, isTeacher, myStudentId, sort])
 
   // 단계별 학생 UI 렌더
   const renderStudentStep = () => {
@@ -261,7 +246,7 @@ function ReflectionPage({ previewMode = false }) {
               </div>
             </div>
             <div className="lg:col-span-3">
-              <ReflectionGallery reflections={reflections} sort={sort} setSort={setSort} role={role} showAll />
+              <ReflectionGallery reflections={reflections} sort={sort} setSort={setSort} role={role} />
             </div>
           </div>
         )}
@@ -282,7 +267,26 @@ function ReflectionPage({ previewMode = false }) {
 }
 
 // ── 공용 갤러리 서브컴포넌트
-function ReflectionGallery({ reflections, sort, setSort, role, showAll }) {
+function ReflectionGallery({ reflections, sort, setSort, role }) {
+  const roomCode = useGameStore((s) => s.roomCode)
+  const [commentsMap, setCommentsMap] = useState(EMPTY_COMMENTS)
+
+  useEffect(() => {
+    if (!roomCode) return
+    return subscribe(roomCode, 'comments', (data) => setCommentsMap(data || EMPTY_COMMENTS))
+  }, [roomCode])
+
+  // Share one comments subscription instead of scanning all room comments in every card.
+  const commentsByReflection = useMemo(() => {
+    const grouped = {}
+    for (const [id, comment] of Object.entries(commentsMap)) {
+      if (comment?.targetType !== 'reflection' || !comment.targetId) continue
+      grouped[comment.targetId] ??= {}
+      grouped[comment.targetId][id] = comment
+    }
+    return grouped
+  }, [commentsMap])
+
   return (
     <div>
       <div className="flex items-baseline gap-2 mb-3">
@@ -300,9 +304,9 @@ function ReflectionGallery({ reflections, sort, setSort, role, showAll }) {
           {role === 'student' && '선생님 승인 후 친구들 글이 여기 나타나요.'}
         </div>
       ) : (
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {reflections.map((r) => (
-            <ReflectionCard key={r.id} reflection={r} />
+            <ReflectionCard key={r.id} reflection={r} cardNewsSort={sort} commentsData={commentsByReflection[r.id] || EMPTY_COMMENTS} />
           ))}
         </div>
       )}

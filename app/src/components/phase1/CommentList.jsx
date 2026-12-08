@@ -12,6 +12,7 @@ import MultiAxisRating from '../shared/MultiAxisRating'
  *   targetGroupId?: 대상 자료가 속한 모둠 ID (자기 모둠 차단 + 1회 제한 키)
  *   allowReplies?: true 면 각 댓글에 답글(reply) 표시. 답글 작성은 '제안한 모둠'(자기 모둠 자료)만 가능
  *                  (자기 모둠은 새 댓글은 못 달지만, 친구들이 남긴 질문에 답글로 답변 가능. 다른 모둠은 답글을 볼 수만 있음)
+ *   commentsData?: 부모가 구독한 댓글 맵. 제공되면 자체 구독을 생략한다.
  *
  * 규칙:
  *   - 자기 모둠 자료(targetGroupId === myGroupId)면 새 댓글(top-level) 입력 차단
@@ -57,7 +58,7 @@ const VERDICT_RATING_LABELS = [
   { key: 'logic',       label: '설득' },
 ]
 
-function CommentList({ targetType, targetId, targetGroupId, readOnly = false, allowReplies = false, ownerStudentId = null }) {
+function CommentList({ targetType, targetId, targetGroupId, readOnly = false, allowReplies = false, ownerStudentId = null, commentsData }) {
   const roomCode = useGameStore((s) => s.roomCode)
   const role = useGameStore((s) => s.role)
   const myStudentId = useGameStore((s) => s.myStudentId)
@@ -81,7 +82,9 @@ function CommentList({ targetType, targetId, targetGroupId, readOnly = false, al
     : (!!targetGroupId && targetGroupId === myGroupId)
   const isMyGroup = isOwner
 
-  const [allComments, setAllComments] = useState({})
+  const [subscribedComments, setSubscribedComments] = useState({})
+  const allComments = commentsData ?? subscribedComments
+  const hasSharedComments = commentsData !== undefined
   const [body, setBody] = useState('')
   const [rating, setRating] = useState({ logic: 0, feasibility: 0, relevance: 0 })
   const [busy, setBusy] = useState(false)
@@ -106,11 +109,12 @@ function CommentList({ targetType, targetId, targetGroupId, readOnly = false, al
     : DEFAULT_RATING_AXES
 
   useEffect(() => {
+    if (hasSharedComments) return
     const unsub = subscribe(roomCode, 'comments', (data) => {
-      setAllComments(data || {})
+      setSubscribedComments(data || {})
     })
     return () => unsub?.()
-  }, [roomCode])
+  }, [roomCode, hasSharedComments])
 
   // 댓글 정렬: 본인 (top-level) 댓글이 있으면 첫 번째, 그 외는 최신순.
   // parentId 가 있는 항목은 답글(reply) — top-level 목록에서 제외하고 부모별로 묶는다.

@@ -42,8 +42,8 @@ export async function getOnce(roomCode, path) {
 }
 
 // 실시간 구독 (해제 함수 반환)
-export function subscribe(roomCode, path, callback) {
-  return onValue(room(roomCode, path), (snap) => callback(snap.val()))
+export function subscribe(roomCode, path, callback, onError) {
+  return onValue(room(roomCode, path), (snap) => callback(snap.val()), onError)
 }
 
 // 삭제

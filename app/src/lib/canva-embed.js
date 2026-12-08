@@ -22,3 +22,18 @@ export function formatCanvaEmbedUrl(url) {
   }
   return value
 }
+
+export function formatCanvaViewUrl(input) {
+  try {
+    const url = new URL(extractCanvaUrl(input))
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    url.searchParams.delete('embed')
+    if ((url.hostname === 'canva.com' || url.hostname.endsWith('.canva.com')) && url.pathname.startsWith('/design/')) {
+      url.pathname = url.pathname.replace(/\/edit\/?$/, '/view')
+      if (!/\/(view|watch)\/?$/.test(url.pathname)) url.pathname = `${url.pathname.replace(/\/$/, '')}/view`
+    }
+    return url.href
+  } catch {
+    return ''
+  }
+}

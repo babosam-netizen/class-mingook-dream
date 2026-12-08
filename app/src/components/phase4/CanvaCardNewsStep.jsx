@@ -1,3 +1,4 @@
+import { journeyChoiceLabel, journeyRatingLabel, journeySectionLabel } from '../../lib/journey-labels'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { subscribe, updateAt, getOnce } from '../../lib/rtdb-helpers'
@@ -215,7 +216,7 @@ export default function CanvaCardNewsStep() {
         if (!v) return
         const optIdx = parseInt(v.optionId?.replace('opt_', '') || '', 10)
         const opt = p.options?.[optIdx] || p.options?.[v.optionId]
-        const label = typeof opt === 'string' ? opt : (opt?.label || opt?.id || v.optionId)
+        const label = journeyChoiceLabel(typeof opt === 'string' ? opt : (opt?.label || opt?.id || v.optionId))
         const reason = pollReasons[pid]?.[myStudentId] || ''
         p1VoteBucket.push({ kind: 'poll', title: p.question || '시민광장 설문조사', myChoice: label, reason, total: Object.keys(p.votes || {}).length })
       })
@@ -326,7 +327,7 @@ export default function CanvaCardNewsStep() {
           key: `phase3_legsec_${unit.unitId}_${sk}`, phase: 3,
           type: 'legdraft', icon: '✍️', shortTitle: '내 조항초안',
           stepLabel: '입법 — 내 조항(역할) 초안 작성',
-          title: `내 입법 초안 · ${sk}`,
+          title: `내 입법 초안 · ${journeySectionLabel('legislative', sk, config, { authorRole: s.authorRole })}`,
           content: txt,
         })
       })
@@ -359,7 +360,7 @@ export default function CanvaCardNewsStep() {
           key: `phase3_exesec_${unit.unitId}_${sk}`, phase: 3,
           type: 'exedraft', icon: '✍️', shortTitle: '내 시행령',
           stepLabel: '행정 — 내 시행령·예산(역할) 작성',
-          title: `내 시행령·예산 · ${sk}`,
+          title: `내 시행령·예산 · ${journeySectionLabel('executive', sk, config, { president: unit.unitId === 'exe-president', authorRole: s.authorRole })}`,
           content: `${txt}${budget.length ? `\n\n[예산]\n${budget.join('\n')}` : ''}`,
         })
       })
@@ -416,7 +417,7 @@ export default function CanvaCardNewsStep() {
           type: 'judscript', icon: '🎭', shortTitle: '재판 대본',
           stepLabel: '재판 전 — 내 역할 대본',
           title: `내 역할 대본 (${myLines.length}줄)`,
-          content: myLines.map((l) => `[${JUD_SPEAKER_LABEL[l.speaker] || l.speaker}${l.scene ? ` · ${l.scene}` : ''}]\n${l.text || ''}`).join('\n\n'),
+          content: myLines.map((l) => `[${JUD_SPEAKER_LABEL[l.speaker] || journeyChoiceLabel(l.speaker, '재판 발언자')}${l.scene ? ` · ${l.scene}` : ''}]\n${l.text || ''}`).join('\n\n'),
         })
       }
     }
@@ -499,7 +500,7 @@ export default function CanvaCardNewsStep() {
       pushVote('p3-jud', {
         kind: 'juryvote',
         title: '배심원 평결',
-        myChoice: mv === 'pro' ? '⚖️ 유죄' : mv === 'con' ? '🕊️ 무죄' : String(mv),
+        myChoice: mv === 'pro' ? '⚖️ 유죄' : mv === 'con' ? '🕊️ 무죄' : journeyChoiceLabel(mv),
         total: Object.keys(votes).length,
       })
     })
@@ -515,7 +516,7 @@ export default function CanvaCardNewsStep() {
         pushVote(sec, {
           kind: 'debate_poll',
           title: s.title || '토론 여론조사',
-          myChoice: postVote || preVote,
+          myChoice: journeyChoiceLabel(postVote || preVote),
           total: Object.keys(s.stancePoll?.post?.votes || s.stancePoll?.pre?.votes || {}).length,
         })
       }
@@ -531,7 +532,7 @@ export default function CanvaCardNewsStep() {
             stepLabel: '토론 준비 카드 작성',
             title: `토론 준비 카드 (${s.title || '토론'})`,
             debateCard: card, debateSession: s,
-            content: `[입장] ${card.stance || '미정'}\n\n[주장/판단] ${card.mainClaim || ''}\n\n[근거] ${card.evidence || ''}\n\n[반박] ${card.rebuttal || ''}\n\n[대응] ${card.counterRebuttal || ''}`
+            content: `[입장] ${journeyChoiceLabel(card.stance, '미정')}\n\n[주장/판단] ${card.mainClaim || ''}\n\n[근거] ${card.evidence || ''}\n\n[반박] ${card.rebuttal || ''}\n\n[대응] ${card.counterRebuttal || ''}`
           })
         }
       })
@@ -810,7 +811,7 @@ export default function CanvaCardNewsStep() {
                             const totalVotes = Object.keys(votes).length
                             const normalizedOptions = (p.options || []).map((opt, index) => {
                               if (typeof opt === 'string') return { id: `opt_${index}`, label: opt }
-                              return { id: opt.id || `opt_${index}`, label: opt.label || opt.id || '' }
+                              return { id: opt.id || `opt_${index}`, label: journeyChoiceLabel(opt.label || opt.id) }
                             })
                             const counts = {}
                             Object.values(votes).forEach((v) => {
@@ -1024,10 +1025,9 @@ export default function CanvaCardNewsStep() {
                                   <p className="text-[9px] font-bold text-gray-400 block">📊 내가 매긴 3축 평가 점수</p>
                                   <div className="grid grid-cols-3 gap-1.5 text-center text-[10px]">
                                     {Object.entries(act.ratings).map(([axis, val]) => {
-                                      const labelMap = { relevance: '공익/정확', feasibility: '실행/배려', logic: '타당/설득' }
                                       return (
                                         <div key={axis} className="bg-slate-50 border rounded-lg p-1.5">
-                                          <span className="block text-[8px] text-gray-400 font-bold mb-0.5">{labelMap[axis] || axis}</span>
+                                          <span className="block text-[8px] text-gray-400 font-bold mb-0.5">{journeyRatingLabel(axis)}</span>
                                           <span className="font-mono text-amber-550 font-black">★ {val}</span>
                                         </div>
                                       )
@@ -1049,7 +1049,7 @@ export default function CanvaCardNewsStep() {
                                 <div className="bg-white border rounded-xl p-3 shadow-2xs flex flex-col gap-1.5">
                                   <div className="flex items-center gap-1.5">
                                     <span className="inline-block px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">
-                                      입장: {card.stance || '미정'}
+                                      입장: {journeyChoiceLabel(card.stance, '미정')}
                                     </span>
                                   </div>
                                   {Object.entries(fields).map(([key, f]) => {

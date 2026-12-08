@@ -1,3 +1,4 @@
+import { journeyChoiceLabel, journeySectionLabel } from '../../lib/journey-labels'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { subscribe } from '../../lib/rtdb-helpers'
@@ -162,8 +163,8 @@ function PhaseActivitySummary({ phase, tab }) {
       // 판결중심(verdict) 모드: 판사·검사·변호 3팀만 연기, 그 외 전원은 '참관 판사'(판결문 작성)
       const isActor = side === 'judge' || side === 'prosecution' || side === 'defense'
       const roleLabel = workMode === 'verdict'
-        ? (isActor ? `🎭 연기팀 ${JUDICIAL_SIDE_LABEL[side] || side} · 판사` : '🧑‍⚖️ 참관 판사 (판결문 작성)')
-        : (side ? (JUDICIAL_SIDE_LABEL[side] || side) : null)
+        ? (isActor ? `🎭 연기팀 ${JUDICIAL_SIDE_LABEL[side] || '재판 참여자'} · 판사` : '🧑‍⚖️ 참관 판사 (판결문 작성)')
+        : (side ? (JUDICIAL_SIDE_LABEL[side] || '재판 참여자') : null)
       const memo = activeCaseId ? (judicialIssues?.[activeCaseId]?.[myStudentId]?.body || '') : ''
 
       const prepCards = []
@@ -209,7 +210,7 @@ function PhaseActivitySummary({ phase, tab }) {
             ? <div className="space-y-2">
                 {prepCards.map((card, i) => (
                   <div key={i} className="text-xs text-gray-700 space-y-0.5">
-                    {card.stance && <p className="font-bold text-indigo-700">입장: {card.stance}</p>}
+                    {card.stance && <p className="font-bold text-indigo-700">입장: {journeyChoiceLabel(card.stance)}</p>}
                     {card.mainClaim && <p><b>주장/판단:</b> {card.mainClaim}</p>}
                     {card.evidence && <p><b>근거:</b> {card.evidence}</p>}
                     {card.rebuttal && <p><b>반박:</b> {card.rebuttal}</p>}
@@ -222,7 +223,7 @@ function PhaseActivitySummary({ phase, tab }) {
             ? <ul className="text-xs text-gray-700 space-y-1">
                 {myLines.map((l, i) => (
                   <li key={i}>
-                    <span className="font-bold">{SPEAKER_LABEL[l.speaker] || l.speaker}</span>
+                    <span className="font-bold">{SPEAKER_LABEL[l.speaker] || journeyChoiceLabel(l.speaker, '재판 발언자')}</span>
                     {l.scene ? <span className="text-gray-400"> · {l.scene}</span> : null}
                     {l.text ? <span className="block whitespace-pre-wrap">{l.text}</span> : null}
                   </li>
@@ -256,7 +257,7 @@ function PhaseActivitySummary({ phase, tab }) {
       const myBills = Object.entries(bills || {}).filter(([, b]) => myGroupIds.has(b?.proposerGroupId)).map(([id, b]) => ({ id, ...b }))
       const myBillVotes = Object.entries(billVotes || {})
         .filter(([, v]) => v && v[myStudentId])
-        .map(([bid, v]) => ({ bid, choice: v[myStudentId], title: bills?.[bid]?.title || bid }))
+        .map(([bid, v]) => ({ bid, choice: v[myStudentId], title: bills?.[bid]?.title || '법안' }))
 
       // 역할중심 모드 — 내 역할 + 역할 메모(사전조사)·미션(초안). 그때 모둠(unit.groupId) 기준으로 조회.
       const actGroupId = unit?.groupId || myGroupId
@@ -308,7 +309,7 @@ function PhaseActivitySummary({ phase, tab }) {
                     {m.link && <p className="text-[11px]">🔗 <a href={m.link} target="_blank" rel="noreferrer" className="text-blue-600 underline break-all">{m.link}</a></p>}
                   </div>
                 ))}
-                {mySections.map(([k, s]) => <div key={`s${k}`}><p className="font-bold text-indigo-700">조항: {k}</p><p className="whitespace-pre-wrap">{sectionText(s.content)}</p></div>)}
+                {mySections.map(([k, s]) => <div key={`s${k}`}><p className="font-bold text-indigo-700">조항: {journeySectionLabel('legislative', k, config, { authorRole: s.authorRole })}</p><p className="whitespace-pre-wrap">{sectionText(s.content)}</p></div>)}
               </div> : null },
         { icon: '🏛️', label: '우리 모둠 법안', dot: 'bg-emerald-400', done: myBills.length > 0,
           body: myBills.length > 0
@@ -386,7 +387,7 @@ function PhaseActivitySummary({ phase, tab }) {
                   )}
                   {mySections.map(([k, s]) => {
                     const items = s?.content?.budgetItems || []
-                    return <div key={k}><p className="font-bold text-indigo-700">{k} (내가 작성)</p>
+                    return <div key={k}><p className="font-bold text-indigo-700">{journeySectionLabel('executive', k, config, { president: true, authorRole: s.authorRole })} (내가 작성)</p>
                       <p className="whitespace-pre-wrap">{sectionText(s.content)}</p>
                       {items.length > 0 && <ul className="mt-0.5 list-disc pl-4">{items.map((it, i) => <li key={i}>{it.name || it.label || '항목'}: {it.amount ?? it.budget ?? 0}억</li>)}</ul>}
                     </div>
@@ -427,7 +428,7 @@ function PhaseActivitySummary({ phase, tab }) {
           body: mySections.length > 0
             ? <div className="space-y-2 text-xs text-gray-700">{mySections.map(([k, s]) => {
                 const items = s?.content?.budgetItems || []
-                return <div key={k}><p className="font-bold text-indigo-700">{k}</p>
+                return <div key={k}><p className="font-bold text-indigo-700">{journeySectionLabel('executive', k, config, { authorRole: s.authorRole })}</p>
                   <p className="whitespace-pre-wrap">{sectionText(s.content)}</p>
                   {items.length > 0 && <ul className="mt-0.5 list-disc pl-4">{items.map((it, i) => <li key={i}>{it.name || it.label || '항목'}: {it.amount ?? it.budget ?? 0}억</li>)}</ul>}
                 </div>
@@ -497,7 +498,7 @@ function PhaseActivitySummary({ phase, tab }) {
                 key={gid}
                 className={`p-3 rounded-xl border-2 ${topicBg(topicMeta?.color || g?.color)}`}
               >
-                <div className="font-bold text-sm">{g.name || gid}</div>
+                <div className="font-bold text-sm">{g.name || '모둠 정보 없음'}</div>
                 {g.slogan && (
                   <p className="text-xs italic text-gray-700 mt-0.5">"{g.slogan}"</p>
                 )}

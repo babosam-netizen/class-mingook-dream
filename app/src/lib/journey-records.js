@@ -1,3 +1,5 @@
+import { journeyChoiceLabel, journeyRatingLabel, journeySectionLabel } from './journey-labels.js'
+
 // 저장된 원문으로 만드는 읽기 전용 학습 기록. 화면과 PDF가 같은 자료를 사용한다.
 export const JOURNEY_SOURCES = [
   'essays', 'posters', 'candidates', 'candidateSupportStatements', 'supportStatements',
@@ -30,9 +32,8 @@ const timeOf = (item) => Number(item?.submittedAt || item?.updatedAt || item?.sa
 const authorOf = (item) => item?.authorStudentId || item?.studentId || item?.submitterStudentId || item?.submittedByStudentId || item?.proposerStudentId || item?.leaderStudentId
 const join = (...parts) => parts.filter((part) => typeof part === 'string' && part.trim()).join('\n\n')
 const text = (value) => typeof value === 'string' ? value : ''
-const labels = { pro: '찬성', yes: '찬성', con: '반대', no: '반대', abstain: '기권', guilty: '유죄', not_guilty: '무죄', innocent: '무죄' }
 const choiceOf = (vote) => typeof vote === 'string' ? vote : vote?.choice || vote?.option || vote?.optionId || vote?.groupId || ''
-const labelOf = (choice) => labels[choice] || choice || '참여'
+const labelOf = (choice) => journeyChoiceLabel(choice, '참여')
 const reasonOf = (reason) => typeof reason === 'string' ? reason : text(reason?.body || reason?.reason)
 const sectionOf = (phase, branch) => Number(phase) === 3
   ? ({ executive: 'p3-exe', judicial: 'p3-jud' }[branch] || 'p3-leg') : `p${[1, 2, 4].includes(Number(phase)) ? Number(phase) : 1}`
@@ -151,7 +152,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
       entries(draftData.sections).forEach(([id, s]) => {
         if (!mine(s)) return
         const content = typeof s.content === 'string' ? s.content : join(s.content?.text, fieldsText(s.content?.policyFields), fieldsText(s.content?.decreeFields), budgetText(s.content?.budgetItems))
-        if (content) add(`draft/${unitId}/${id}`, 'draft', sectionOf(3, branch), s, ({ legislative: '내 법안 초안', executive: '내 시행령·예산 초안', judicial: '내 변론·판결 초안' }[branch]), content)
+        if (content) add(`draft/${unitId}/${id}`, 'draft', sectionOf(3, branch), s, `내 초안 · ${journeySectionLabel(branch, id, config, { president: unitId === 'exe-president', authorRole: s.authorRole })}`, content)
       })
       // 공동 작업 초안도 완성본이 없으면 보존한다.
       const draft = draftData.finalDoc
@@ -182,7 +183,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
     const option = (id) => {
       const idx = Number(String(id).replace('opt_', ''))
       const opt = p.options?.[id] ?? p.options?.[idx]
-      return typeof opt === 'string' ? opt : opt?.label || labelOf(id)
+      return journeyChoiceLabel(typeof opt === 'string' ? opt : opt?.label || id)
     }
     const phase = Number(p.phase) || Number(pid.match(/phase([1-4])/)?.[1]) || 1
     const reason = reasonOf(polls.reasons?.[pid]?.[studentId])
@@ -196,7 +197,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
   })
   const core = polls.coreIssue
   vote('core-vote', 'p1', core?.votes?.[studentId], '가장 시급한 문제 투표', core?.votes,
-    (id) => groups[id]?.topic || groups[id]?.name || id || '선택한 의제')
+    (id) => groups[id]?.topic || groups[id]?.name || (/[가-힣]/.test(id) ? id : '선택한 의제'))
   const ev = data.electionVotes?.[studentId]
   if (ev) vote('election-vote', 'p2', { ...ev, choice: ev.candidateGroupId || choiceOf(ev) }, '대통령 선거 투표',
     Object.fromEntries(entries(data.electionVotes).map(([id, v]) => [id, { choice: v.candidateGroupId || choiceOf(v) }])),
@@ -214,7 +215,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
     }
     entries(s.prepCards).forEach(([id, c]) => {
       if (mine(c)) add(`prep/${sid}/${id}`, 'prep', section, c, `${title} · 준비 카드`,
-        join(c.stance && `내 입장: ${c.stance}`, ...[
+        join(c.stance && `내 입장: ${journeyChoiceLabel(c.stance)}`, ...[
           ['mainClaim', '주장'], ['evidence', '근거'], ['rebuttal', '반박'], ['counterRebuttal', '예상 반론과 대응'],
           ['evalViewpoint', '핵심 관점'], ['evalCriteria', '평가 기준'], ['evalFocus', '집중할 부분'], ['evalPrediction', '결과 예상'],
         ].map(([key, label]) => c[key] && `[${label}]\n${c[key]}`)))
@@ -223,7 +224,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
     if (evaluation) add(`eval/${sid}`, 'evaluation', section, evaluation, `${title} · 종합 평가`, typeof evaluation === 'string' ? evaluation : evaluation.content || evaluation.comment)
     entries(s.speechEvals).forEach(([id, ev]) => {
       const result = ev.results?.[studentId]
-      if (result) add(`speech/${sid}/${id}`, 'evaluation', section, result, `${title} · ${ev.targetName || ev.speakerName || '연설'} 평가`,
+      if (result) add(`speech/${sid}/${id}`, 'evaluation', section, result, `${title} · ${journeyChoiceLabel(ev.targetName || ev.speakerName, '연설')} 평가`,
         join(result.comment, values(result.scores).map((n) => `★${n}`).join(' ')))
     })
     entries(s.scripts).forEach(([id, script]) => {
@@ -237,7 +238,7 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
     const phase = c.targetType === 'reflection' ? 4 : ['bill', 'policy', 'trial'].includes(c.targetType) ? 3 : Number(source?.phase) || 1
     const branch = ({ bill: 'legislative', policy: 'executive', trial: 'judicial' }[c.targetType]) || source?.target
     add(`comment/${id}`, 'comment', sectionOf(phase, branch), c, `${c.parentId ? '답글' : '댓글'} · ${source?.headline || source?.title || '활동 글'}`,
-      join(c.body, entries(c.ratings).map(([axis, n]) => `${({ logic: '타당성', feasibility: '실현 가능성', relevance: '주제 적합성' }[axis] || '평가')} ★${n}`).join(' · ')))
+      join(c.body, entries(c.ratings).map(([axis, n]) => `${journeyRatingLabel(axis)} ★${n}`).join(' · ')))
   })
   entries(data.reflections).forEach(([id, r]) => { if (mine(r)) add(`reflection/${id}`, 'reflection', 'p4', r, r.title || '나의 마지막 정리글', reflectionText(r),
     { url: safeRecordUrl(r.canvaUrl || r.cardNewsUrl), status: r.status }) })

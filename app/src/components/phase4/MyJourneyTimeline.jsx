@@ -1,3 +1,4 @@
+import { journeyChoiceLabel, journeyRatingLabel, journeySectionLabel } from '../../lib/journey-labels'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { subscribe, updateAt, getOnce } from '../../lib/rtdb-helpers'
@@ -307,7 +308,7 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
             const totalVotes = Object.keys(votes).length
             const normalizedOptions = (p.options || []).map((opt, index) => {
               if (typeof opt === 'string') return { id: `opt_${index}`, label: opt }
-              return { id: opt.id || `opt_${index}`, label: opt.label || opt.id || '' }
+              return { id: opt.id || `opt_${index}`, label: journeyChoiceLabel(opt.label || opt.id) }
             })
             
             const counts = {}
@@ -422,7 +423,7 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                             <div className="flex items-center justify-between text-xs font-bold text-gray-700">
                               <span className={isMine ? 'text-indigo-700 font-black text-xs flex items-center gap-1' : 'flex items-center gap-1'}>
                                 {isMine && <span className="text-indigo-500">✨</span>}
-                                {o}
+                                {journeyChoiceLabel(o)}
                               </span>
                               <div className="flex items-center gap-1">
                                 {isMine && (
@@ -468,7 +469,7 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                             <div className="flex items-center justify-between text-xs font-bold text-gray-700">
                               <span className={isMine ? 'text-indigo-700 font-black text-xs flex items-center gap-1' : 'flex items-center gap-1'}>
                                 {isMine && <span className="text-indigo-500">✨</span>}
-                                {o}
+                                {journeyChoiceLabel(o)}
                               </span>
                               <div className="flex items-center gap-1">
                                 {isMine && (
@@ -502,12 +503,12 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                     <div className="flex items-center gap-2 text-sm justify-center py-1">
                       <div className="bg-white px-4 py-2 rounded-xl border font-bold text-gray-600 text-center min-w-[100px]">
                         <span className="block text-[9px] text-gray-400 font-bold mb-0.5">토론 전</span>
-                        {myPre || '미참여'}
+                        {journeyChoiceLabel(myPre, '미참여')}
                       </div>
                       <span className="text-indigo-400 font-bold text-xl">→</span>
                       <div className="bg-white px-4 py-2 rounded-xl border border-indigo-300 font-black text-indigo-700 text-center min-w-[100px] shadow-sm">
                         <span className="block text-[9px] text-indigo-400 font-bold mb-0.5">토론 후</span>
-                        {myPost}
+                        {journeyChoiceLabel(myPost)}
                       </div>
                     </div>
                     {myPre && myPre !== myPost && (
@@ -722,7 +723,7 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                 <div className="bg-white/95 border-2 border-indigo-200 rounded-2xl p-4 shadow-sm flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wide">
-                      입장: {card.stance || '미정'}
+                      입장: {journeyChoiceLabel(card.stance, '미정')}
                     </span>
                   </div>
                   {Object.entries(fields).map(([key, f]) => {
@@ -791,10 +792,9 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                   <p className="text-[10px] font-bold text-gray-500">📊 내가 매긴 3축 평가 점수</p>
                   <div className="grid grid-cols-3 gap-2 text-center text-xs">
                     {Object.entries(act.ratings).map(([axis, val]) => {
-                      const labelMap = { relevance: '공익/정확', feasibility: '실행/배려', logic: '타당/설득' }
                       return (
                         <div key={axis} className="bg-slate-50 border p-2 rounded-xl">
-                          <span className="block text-[9px] text-gray-400 font-bold mb-0.5">{labelMap[axis] || axis}</span>
+                          <span className="block text-[9px] text-gray-400 font-bold mb-0.5">{journeyRatingLabel(axis)}</span>
                           <span className="font-mono text-amber-550 font-black text-sm">★ {val}</span>
                         </div>
                       )
@@ -816,7 +816,7 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <span className="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-black">내 선택</span>
-                    <span className="text-sm font-bold text-indigo-800">{p.myChoice || '—'}</span>
+                    <span className="text-sm font-bold text-indigo-800">{journeyChoiceLabel(p.myChoice, '미참여')}</span>
                   </div>
                   {p.reason && (
                     <p className="mt-1.5 text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border">💡 {p.reason}</p>
@@ -852,10 +852,9 @@ function ActivityModal({ activities, index, ratings, onRate, onClose, onPrev, on
                   {c.ratings && Object.keys(c.ratings).length > 0 && (
                     <div className="grid grid-cols-3 gap-2 text-center text-xs">
                       {Object.entries(c.ratings).map(([axis, val]) => {
-                        const labelMap = { relevance: '공익/정확', feasibility: '실행/배려', logic: '타당/설득' }
                         return (
                           <div key={axis} className="bg-slate-50 border p-1.5 rounded-lg">
-                            <span className="block text-[9px] text-gray-400 font-bold">{labelMap[axis] || axis}</span>
+                            <span className="block text-[9px] text-gray-400 font-bold">{journeyRatingLabel(axis)}</span>
                             <span className="font-mono text-amber-550 font-black text-sm">★ {val}</span>
                           </div>
                         )
@@ -1232,7 +1231,7 @@ export default function MyJourneyTimeline() {
 
       const optIdx = parseInt(v.optionId?.replace('opt_', '') || '', 10)
       const opt = p.options?.[optIdx] || p.options?.[v.optionId]
-      const label = typeof opt === 'string' ? opt : (opt?.label || opt?.id || v.optionId)
+      const label = journeyChoiceLabel(typeof opt === 'string' ? opt : (opt?.label || opt?.id || v.optionId))
       const reason = pollReasons[pid]?.[myStudentId] || ''
 
       pushVote('p1', {
@@ -1340,7 +1339,7 @@ export default function MyJourneyTimeline() {
           key: `phase3_legsec_${unit.unitId}_${sk}`, phase: 3, section: 'p3-leg', ts: s.updatedAt,
           type: 'legdraft', icon: '✍️', shortTitle: '내 조항초안',
           stepLabel: '입법 — 내 조항(역할) 초안 작성',
-          title: `내 입법 초안 · ${sk}`,
+          title: `내 입법 초안 · ${journeySectionLabel('legislative', sk, config, { authorRole: s.authorRole })}`,
           content: txt,
         })
       })
@@ -1372,7 +1371,7 @@ export default function MyJourneyTimeline() {
           key: `phase3_exesec_${unit.unitId}_${sk}`, phase: 3, section: 'p3-exe', ts: s.updatedAt,
           type: 'exedraft', icon: '✍️', shortTitle: '내 시행령',
           stepLabel: '행정 — 내 시행령·예산(역할) 작성',
-          title: `내 시행령·예산 · ${sk}`,
+          title: `내 시행령·예산 · ${journeySectionLabel('executive', sk, config, { president: unit.unitId === 'exe-president', authorRole: s.authorRole })}`,
           content: `${txt}${budget.length ? `\n\n[예산]\n${budget.join('\n')}` : ''}`,
         })
       })
@@ -1429,7 +1428,7 @@ export default function MyJourneyTimeline() {
           type: 'judscript', icon: '🎭', shortTitle: '재판 대본',
           stepLabel: '재판 전 — 내 역할 대본',
           title: `내 역할 대본 (${myLines.length}줄)`,
-          content: myLines.map((l) => `[${JUD_SPEAKER_LABEL[l.speaker] || l.speaker}${l.scene ? ` · ${l.scene}` : ''}]\n${l.text || ''}`).join('\n\n'),
+          content: myLines.map((l) => `[${JUD_SPEAKER_LABEL[l.speaker] || journeyChoiceLabel(l.speaker, '재판 발언자')}${l.scene ? ` · ${l.scene}` : ''}]\n${l.text || ''}`).join('\n\n'),
         })
       }
     }
@@ -1504,7 +1503,7 @@ export default function MyJourneyTimeline() {
       pushVote('p3-jud', {
         kind: 'juryvote',
         title: '배심원 평결',
-        myChoice: mv === 'pro' ? '⚖️ 유죄' : mv === 'con' ? '🕊️ 무죄' : String(mv),
+        myChoice: mv === 'pro' ? '⚖️ 유죄' : mv === 'con' ? '🕊️ 무죄' : journeyChoiceLabel(mv),
         total: Object.keys(votes).length,
       })
     })
@@ -1534,8 +1533,8 @@ export default function MyJourneyTimeline() {
 
       // 토론 사전/사후 입장(투표) → 설문모음으로(부별)
       if (preVote || postVote) {
-        const pre = preVote?.option || preVote || null
-        const post = postVote?.option || postVote || null
+        const pre = preVote ? journeyChoiceLabel(preVote) : null
+        const post = postVote ? journeyChoiceLabel(postVote) : null
         pushVote(sectionKey(phase, sessionBranch(s)), {
           kind: 'debate_poll',
           title: `토론 입장: ${s.title || s.topic || '토론'}`,
@@ -1560,7 +1559,7 @@ export default function MyJourneyTimeline() {
             title: `토론 준비 카드 (${s.title || '토론'})`,
             debateCard: card,
             debateSession: s,
-            content: `[입장] ${card.stance || '미정'}\n\n[주장/판단] ${card.mainClaim || ''}\n\n[근거] ${card.evidence || ''}\n\n[반박] ${card.rebuttal || ''}\n\n[대응] ${card.counterRebuttal || ''}`
+            content: `[입장] ${journeyChoiceLabel(card.stance, '미정')}\n\n[주장/판단] ${card.mainClaim || ''}\n\n[근거] ${card.evidence || ''}\n\n[반박] ${card.rebuttal || ''}\n\n[대응] ${card.counterRebuttal || ''}`
           })
         }
       })
@@ -1715,7 +1714,7 @@ export default function MyJourneyTimeline() {
   const totalRated = Object.values(ratings).filter((v) => v > 0).length
 
   // 모둠명 헬퍼
-  const gName = (gid) => groups?.[gid]?.name || gid || '모둠'
+  const gName = (gid) => groups?.[gid]?.name || '모둠 정보 없음'
 
   // ── 코넬노트 왼쪽 cue: 각 여정의 '학급 전체 이모저모' 요약 ──
   const renderCue = (m) => {

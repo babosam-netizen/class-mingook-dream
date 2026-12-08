@@ -1,4 +1,5 @@
 import JourneyRecordBook from '../components/phase4/JourneyRecordBook'
+import decisionCss from '../components/phase4/journey-decision-summary.css?inline'
 import css from '../components/phase4/journey-records.css?inline'
 
 export async function printJourneyRecords(reports, title) {
@@ -16,7 +17,7 @@ export async function printJourneyRecords(reports, title) {
     popup.document.body.innerHTML = ''
     popup.document.title = title
     const style = popup.document.createElement('style')
-    style.textContent = css + '\n@media screen { body { padding: 24px; } .journey-record-book { max-width: 900px; margin: 0 auto 48px; } }'
+    style.textContent = css + decisionCss + '\n@media screen { body { padding: 24px; } .journey-record-book { max-width: 900px; margin: 0 auto 48px; } }'
     popup.document.head.append(style)
     const toolbar = popup.document.createElement('div')
     toolbar.className = 'journey-print-toolbar'

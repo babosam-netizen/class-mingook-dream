@@ -474,3 +474,10 @@ docs/proposal_알기쉬운_이름_v1.md
 
 - `HighlightBox`는 기본적으로 활성 섹션으로 자동 이동한다. `ReflectionPage`는 일반 화면에 `autoScroll={false}`를 주고 진입/단계 변경 때만 상단으로 이동한다. 자료 갱신마다 스크롤을 되돌리거나 지연 타이머로 사용자 스크롤을 덮어쓰지 않는다. 교사 미리보기는 기존 컨테이너 이동 유지.
 - 화면 연출은 `JourneyCeremony`의 고정 포털에서 재생하고 타이머를 해제한다. 기념장 본문 `JourneyClosingMessage`와 분리하여 PDF에는 정적 내용만 보낸다. 동작 줄이기와 인쇄 스타일을 함께 제공한다.
+
+
+### 여정 결정 요약 (v1.7.120)
+
+- `class-journey-decisions.js`는 기존 구독 자료로 학급 결과를 계산하며, `JourneyDecisionSummary`는 각 여정의 활동 기록 **뒤**에서 화면·PDF 공용으로 사용한다. PDF의 별도 HTML에는 요약 CSS도 inline으로 넣는다.
+- 과제는 root coreIssue, 선거는 종료 상태와 공식 순위, 법안은 passed/rejected, 정책·예산은 final만 확정으로 인정한다. finalDoc locked는 부처 제출이며 대통령 승인과 다르다. finalBudget=0을 보존하고 금액 없는 최종 승인 건은 합계의 불완전성을 표시한다.
+- 사건 판결은 같은 사건·모둠의 마지막 저장본으로 모으며 초안을 제외한다. 모둠별 판결과 공식 단일 판결을 섞지 않는다. 관련 법은 명시된 linkedBillId/title·사건 charges만 사용하고 추정 연결은 만들지 않는다.

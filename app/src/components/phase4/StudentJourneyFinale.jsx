@@ -1,3 +1,4 @@
+import { buildJourneyDecisions } from '../../lib/class-journey-decisions'
 import { useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { buildJourneyRecords } from '../../lib/journey-records'
@@ -13,12 +14,14 @@ export default function StudentJourneyFinale({ archive, message }) {
   const groups = useGameStore((s) => s.groups)
   const config = useGameStore((s) => s.config)
   const className = useGameStore((s) => s.roomData?.className)
+  const roomData = useGameStore((s) => s.roomData)
   const coreIssue = useGameStore((s) => s.roomData?.coreIssue)
   const [error, setError] = useState('')
   const [printing, setPrinting] = useState(false)
   const records = useMemo(() => buildJourneyRecords({ data: archive.data, students, groups, config, studentId }), [archive.data, students, groups, config, studentId])
+  const decisions = useMemo(() => buildJourneyDecisions({ data: archive.data, roomData, config, groups }), [archive.data, roomData, config, groups])
   const student = students?.[studentId]
-  const report = { student, records, message, className, countryName: config?.countryName, coreIssue, highlights: journeyActivityScores(publicationStudents(students, config)) }
+  const report = { student, records, message, className, countryName: config?.countryName, coreIssue, decisions, highlights: journeyActivityScores(publicationStudents(students, config)) }
   const save = async () => {
     setError('')
     setPrinting(true)

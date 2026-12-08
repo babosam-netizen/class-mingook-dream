@@ -1,0 +1,9 @@
+.journey-decision-summary { margin-top: 1.25rem; border: 1px solid #c7d2fe; border-left: 4px solid #6366f1; border-radius: 14px; padding: 16px 18px; background: #f5f7ff; color: #25335c; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.journey-decision-summary h5 { margin: 0 0 10px; color: #3730a3; font-size: 14px; font-weight: 800; }
+.journey-decision-summary dl { margin: 0; }
+.journey-decision-summary dl > div { display: grid; grid-template-columns: 96px minmax(0,1fr); gap: 10px; margin: 5px 0; }
+.journey-decision-summary dt { font-weight: 750; color: #475569; }
+.journey-decision-summary dd { margin: 0; white-space: pre-wrap; }
+.journey-decision-summary .journey-decision-next { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed #c7d2fe; font-weight: 700; color: #4338ca; }
+@media (max-width: 480px) { .journey-decision-summary { padding: 13px; } .journey-decision-summary dl > div { grid-template-columns: 1fr; gap: 0; margin: 9px 0; } }
+@media print { .journey-decision-summary { font-size: 10pt; background: #f5f7ff; } .journey-decision-summary h5 { break-after: avoid; } .journey-decision-summary dl > div, .journey-decision-next { break-inside: avoid; } }

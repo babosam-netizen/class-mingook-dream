@@ -1,3 +1,5 @@
+import { buildJourneyDecisions } from '../../lib/class-journey-decisions'
+import JourneyDecisionSummary from './JourneyDecisionSummary'
 import { journeyChoiceLabel, journeyRatingLabel, journeySectionLabel } from '../../lib/journey-labels'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
@@ -979,6 +981,7 @@ export default function MyJourneyTimeline() {
   const myStudentId = useGameStore((s) => s.myStudentId)
   const groups      = useGameStore((s) => s.groups)
   const candidatesMap = useGameStore((s) => s.candidates) || {}
+  const roomData    = useGameStore((s) => s.roomData)
   const config      = useGameStore((s) => s.config)
 
   const myGroupId = useMemo(() => {
@@ -1012,6 +1015,11 @@ export default function MyJourneyTimeline() {
   const [groupHistory,    setGroupHistory]    = useState({})
   const [savingKey,  setSavingKey]  = useState(null)
   const [activeIdx,  setActiveIdx]  = useState(null)
+
+  const decisions = useMemo(() => buildJourneyDecisions({
+    data: { candidates, electionVotes, bills: billsMap, policies: policiesMap, branchDrafts, verdicts, debateSessions },
+    roomData, config, groups,
+  }), [candidates, electionVotes, billsMap, policiesMap, branchDrafts, verdicts, debateSessions, roomData, config, groups])
 
   // 내가 '그때' 속했던 모둠 id 집합 — 모둠 변경 이력 로그가 없으므로,
   // 내가 직접 남긴 기록(포스터·슬로건·후보 등록·에세이·기사 등)의 모둠 스냅샷으로 역추론한다.
@@ -1771,9 +1779,9 @@ export default function MyJourneyTimeline() {
             {list.map((b) => (
               <li key={b.id} className="text-slate-700">
                 <span className="font-bold truncate">{b.title || '법안'}</span>
-                {/* 통과 외에는 모두 부결(상임위 미통과 포함) */}
+                {/* 확정된 부결과 심의 중인 법안을 구분한다. */}
                 <span className={`ml-1 font-black ${b.status === 'passed' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {b.status === 'passed' ? '✅통과' : '❌부결'}
+                  {b.status === 'passed' ? '✅가결' : b.status === 'rejected' ? '❌부결' : '심의 중'}
                 </span>
                 {b.voteResult && <span className="block text-[10px] text-slate-400">찬성 {b.voteResult.yesCount ?? b.voteResult.yes} · 반대 {b.voteResult.noCount ?? b.voteResult.no}</span>}
               </li>
@@ -1896,7 +1904,7 @@ export default function MyJourneyTimeline() {
       </div>
 
       {/* 여정별 그룹 경로 */}
-      {activities.length === 0 ? (
+      {activities.length === 0 && !Object.keys(decisions).length ? (
         <div className="text-center py-12 text-gray-400 bg-white rounded-2xl border">
           <p className="text-4xl mb-3">📭</p>
           <p className="font-semibold">아직 활동 기록이 없어요.</p>
@@ -1906,7 +1914,7 @@ export default function MyJourneyTimeline() {
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-6">
           {SECTIONS.map((m) => {
             const phaseActs = activities.filter(act => act.section === m.key)
-            if (phaseActs.length === 0) return null
+            if (phaseActs.length === 0 && !decisions[m.key]) return null
 
             // 5개씩 쪼개기
             const phaseRows = []
@@ -1914,7 +1922,7 @@ export default function MyJourneyTimeline() {
               phaseRows.push(phaseActs.slice(i, i + 5))
             }
 
-            const isCompleted = phaseActs.every(a => (ratings[a.key] || 0) > 0)
+            const isCompleted = phaseActs.length > 0 && phaseActs.every(a => (ratings[a.key] || 0) > 0)
 
             return (
               <div key={m.key} className="space-y-4">
@@ -1941,14 +1949,15 @@ export default function MyJourneyTimeline() {
 
                 {/* 코넬노트식: 왼쪽 cue(이모저모 요약) + 오른쪽 내 활동 노드 */}
                 <div className="flex flex-col lg:flex-row gap-3 pt-1">
-                  <aside className="lg:w-44 shrink-0 rounded-2xl border border-dashed p-3 h-fit"
+                  {!decisions[m.key] && <aside className="lg:w-44 shrink-0 rounded-2xl border border-dashed p-3 h-fit"
                     style={{ borderColor: m.border, background: `${m.bg}` }}>
                     <p className="text-[10px] font-black uppercase tracking-wider mb-1.5" style={{ color: m.text }}>
                       📋 이 여정의 이모저모
                     </p>
                     {renderCue(m)}
-                  </aside>
+                  </aside>}
                   <div className="flex-1 space-y-4 min-w-0">
+                  {!phaseRows.length && <p className="text-sm text-slate-500 py-3">이 여정에 남긴 개인 활동 기록은 없어요.</p>}
                   {phaseRows.map((row, rowIdx) => (
                     <div key={rowIdx} className="flex items-start">
                       {row.map((act, colIdx) => {
@@ -1979,6 +1988,7 @@ export default function MyJourneyTimeline() {
                   ))}
                   </div>
                 </div>
+                <JourneyDecisionSummary decision={decisions[m.key]} />
               </div>
             )
           })}

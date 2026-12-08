@@ -1,3 +1,4 @@
+import { buildJourneyDecisions } from '../../lib/class-journey-decisions'
 import { useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { buildJourneyRecords, RECORD_TYPES } from '../../lib/journey-records'
@@ -21,6 +22,7 @@ function RecordsPanel() {
   const groups = useGameStore((s) => s.groups)
   const config = useGameStore((s) => s.config)
   const className = useGameStore((s) => s.roomData?.className)
+  const roomData = useGameStore((s) => s.roomData)
   const coreIssue = useGameStore((s) => s.roomData?.coreIssue)
   const archive = useJourneyRecords(roomCode)
   const [selection, setSelection] = useState(null)
@@ -33,12 +35,13 @@ function RecordsPanel() {
   const selected = selection?.roomCode === roomCode ? selection.ids : null
   const isSelected = (id) => selected === null || selected.includes(id)
   const chosen = list.filter(([id]) => isSelected(id))
+  const decisions = useMemo(() => buildJourneyDecisions({ data: archive.data, roomData, config, groups }), [archive.data, roomData, config, groups])
   const reports = useMemo(() => Object.fromEntries(list.map(([studentId, student]) => [studentId, {
     student,
     records: buildJourneyRecords({ data: archive.data, students, groups, config, studentId }),
     message: finaleMessage({ customMessage: archive.data.finaleConfig?.customMessage, students: includedStudents, countryName: config?.countryName, className, coreIssue }),
-    className, countryName: config?.countryName, coreIssue, highlights: journeyActivityScores(includedStudents), type,
-  }])), [list, archive.data, students, includedStudents, groups, config, className, coreIssue, type])
+    className, countryName: config?.countryName, coreIssue, decisions, highlights: journeyActivityScores(includedStudents), type,
+  }])), [list, archive.data, students, includedStudents, groups, config, className, coreIssue, type, decisions])
   const visibleCount = chosen.reduce((n, [id]) => n + reports[id].records.filter((r) => type === 'all' || r.type === type).length, 0)
   const toggle = (id) => {
     const ids = chosen.map(([sid]) => sid)

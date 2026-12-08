@@ -1,3 +1,4 @@
+import JourneyDecisionSummary from './JourneyDecisionSummary'
 import { JOURNEY_SECTIONS, RECORD_TYPES, latestReflection, recordDate, safeRecordUrl } from '../../lib/journey-records'
 import './journey-records.css'
 import JourneyClosingMessage from './JourneyClosingMessage'
@@ -20,7 +21,7 @@ function RecordNote({ record, final = false, color }) {
   )
 }
 
-export default function JourneyRecordBook({ student, records, message, className, countryName, coreIssue, highlights = [], type = 'all', ceremony }) {
+export default function JourneyRecordBook({ student, records, message, className, countryName, highlights = [], decisions = {}, type = 'all', ceremony }) {
   const last = latestReflection(records)
   const visible = type === 'all' ? records : records.filter((r) => r.type === type)
   const timeline = visible.filter((r) => r.id !== last?.id)
@@ -48,10 +49,10 @@ export default function JourneyRecordBook({ student, records, message, className
           if (type !== 'all' && !notes.length) return null
           return <section key={section.id} className="journey-record-section">
             <h4 className="journey-section-heading">{section.label} <span>{notes.length}개 기록</span></h4>
-            {type === 'all' && section.id === 'p1' && coreIssue && <p className="journey-book-hint">우리 반 최우선 과제: {coreIssue}</p>}
             {type === 'all' && summary.length > 0 && <p className="journey-book-hint journey-class-highlights">우리 반 하이라이트 · {summary.map((a) => `${a.label} ★${a.avg.toFixed(1)}`).join(' · ')}</p>}
             {notes.length ? <div className="journey-notes">{notes.map((record) => <RecordNote key={record.id} record={record} color={section.color} />)}</div>
               : <p className="journey-empty">이 여정에 남긴 기록이 없습니다.</p>}
+            {type === 'all' && <JourneyDecisionSummary decision={decisions[section.id]} />}
           </section>
         })}
         {type !== 'all' && !visible.length && <p className="journey-empty">선택한 글 항목에 해당하는 기록이 없습니다.</p>}

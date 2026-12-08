@@ -1,6 +1,7 @@
-export function getReflectionGalleryEntries(reflectionsMap, { isTeacher = false, myStudentId, sort = 'recent' } = {}) {
+export function getReflectionGalleryEntries(reflectionsMap, { isTeacher = false, myStudentId, sort = 'recent', excludedStudentIds } = {}) {
   const visible = Object.entries(reflectionsMap || {})
     .map(([id, reflection]) => ({ ...reflection, id }))
+    .filter((reflection) => excludedStudentIds?.[reflection.authorStudentId] !== true)
     .filter((reflection) => isTeacher || reflection.authorStudentId === myStudentId
       || (reflection.status === 'approved' && !reflection.isPrivate))
 

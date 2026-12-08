@@ -257,6 +257,9 @@ function TeacherDashboard() {
         >
           📊 학생 분석
         </Link>
+        <Link to="/journey-records" className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">
+          📚 학습 기록·PDF
+        </Link>
         <button
           onClick={handleDestroy}
           className="text-xs px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700"

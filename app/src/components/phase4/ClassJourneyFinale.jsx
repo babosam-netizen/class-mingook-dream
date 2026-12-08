@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import useGameStore from '../../store/gameStore'
-import { subscribe, updateAt } from '../../lib/rtdb-helpers'
+import { updateAt } from '../../lib/rtdb-helpers'
+import { useJourneyRecords } from '../../lib/use-journey-records'
+import { finaleMessage, journeyActivityScores } from '../../lib/finale-message'
+import StudentJourneyFinale from './StudentJourneyFinale'
+import { isPublicationExcluded, publicationStudents } from '../../lib/publication-students'
 
 /**
  * 6단계: 학급 여정 피날레
@@ -20,31 +25,6 @@ const JOURNEY_COLORS = [
     from: 'from-pink-500',  to: 'to-violet-400', bg: 'bg-pink-50',  border: 'border-pink-300',  text: 'text-pink-800'  },
 ]
 
-const ACTIVITY_LABEL = {
-  phase1_essay:      '📝 주장하는 글',
-  phase1_poster:     '🖼️ 포스터',
-  phase2_candidate:  '🗳️ 후보 등록·공약',
-  phase2_support:    '📣 지지 선언문',
-  phase2_article:    '📰 선거 기사',
-  phase3_bill:       '🏛️ 입법 법안',
-  phase3_executive:  '🏢 행정 정책',
-  phase3_judicial:   '⚖️ 사법 활동',
-  phase3_article:    '📰 국정 기사',
-}
-
-function getActivityPhase(key) {
-  if (key.startsWith('phase1_')) return 1
-  if (key.startsWith('phase2_')) return 2
-  if (key.startsWith('phase3_')) return 3
-  return 0
-}
-
-function getActivityBaseKey(key) {
-  // phase1_essay_abc123 → phase1_essay
-  const m = key.match(/^(phase\d_[a-z]+)/)
-  return m ? m[1] : key
-}
-
 function StarBar({ score, max = 5 }) {
   return (
     <div className="flex gap-0.5">
@@ -61,46 +41,21 @@ export default function ClassJourneyFinale() {
   const role       = useGameStore((s) => s.role)
   const roomData   = useGameStore((s) => s.roomData)
   const students   = useGameStore((s) => s.students)
+  const config = useGameStore((s) => s.config)
   const coreIssue  = roomData?.coreIssue || ''
   const countryName = roomData?.config?.countryName || '우리 반'
   const className  = roomData?.className || ''
 
-  const [reflections, setReflections] = useState({})
-  const [finaleConfig, setFinaleConfig] = useState(null)
+  const archive = useJourneyRecords(roomCode)
+  const reflections = archive.data.reflections || {}
+  const finaleConfig = archive.data.finaleConfig
   const [editingMsg, setEditingMsg] = useState(false)
   const [msgDraft, setMsgDraft] = useState('')
   const [saving, setSaving] = useState(false)
+  const [messageError, setMessageError] = useState('')
 
-  useEffect(() => {
-    if (!roomCode) return
-    const subs = [
-      subscribe(roomCode, 'reflections', (d) => setReflections(d || {})),
-      subscribe(roomCode, 'finaleConfig', (d) => setFinaleConfig(d || null)),
-    ]
-    return () => subs.forEach((u) => u?.())
-  }, [roomCode])
-
-  // 학생별 별점 집계 → 활동별 평균
-  const activityScores = useMemo(() => {
-    const totals = {}   // { activityBaseKey: { sum, count } }
-    Object.values(students || {}).forEach((s) => {
-      if (!s.journeyRatings) return
-      Object.entries(s.journeyRatings).forEach(([key, score]) => {
-        if (!score) return
-        const base = getActivityBaseKey(key)
-        if (!totals[base]) totals[base] = { sum: 0, count: 0 }
-        totals[base].sum   += score
-        totals[base].count += 1
-      })
-    })
-    return Object.entries(totals)
-      .map(([key, { sum, count }]) => ({
-        key, avg: sum / count, count,
-        label: ACTIVITY_LABEL[key] || key,
-        phase: getActivityPhase(key),
-      }))
-      .sort((a, b) => b.avg - a.avg)
-  }, [students])
+  const includedStudents = useMemo(() => publicationStudents(students, config), [students, config])
+  const activityScores = useMemo(() => journeyActivityScores(includedStudents), [includedStudents])
 
   // 여정별 TOP 2 활동
   const highlightsByPhase = useMemo(() => {
@@ -112,38 +67,41 @@ export default function ClassJourneyFinale() {
   }, [activityScores])
 
   // 반려되지 않은 정리글 수
-  const approvedCount = Object.values(reflections).filter((r) => r.status === 'approved').length
+  const approvedCount = Object.values(reflections).filter((r) => r.status === 'approved' && !isPublicationExcluded(config, r.authorStudentId)).length
 
-  // 기본 마무리 메시지 생성
-  const defaultMessage = useMemo(() => {
-    const top1 = activityScores[0]
-    const top2 = activityScores[1]
-    const highlights = [top1, top2].filter(Boolean).map((a) => a.label).join(', ')
-    const issueText = coreIssue ? `"${coreIssue}" 문제를 중심으로 ` : ''
-    return `우리 반 ${countryName}(${className})은 ${issueText}${highlights || '다양한 시민 활동'}을 통해 더 나은 나라를 함께 만들었습니다.\n\n앞으로 여러분이 살아갈 이 대한민국에서도 함께 문제들을 슬기롭게 해결하며, 모두가 행복한 나라를 만들어 가길 바랍니다. 🇰🇷`
-  }, [activityScores, coreIssue, countryName, className])
-
-  const displayMessage = finaleConfig?.customMessage || defaultMessage
+  const displayMessage = finaleMessage({ customMessage: finaleConfig?.customMessage, students: includedStudents, coreIssue, countryName, className })
 
   const startEdit = () => { setMsgDraft(displayMessage); setEditingMsg(true) }
   const saveMessage = async () => {
+    setMessageError('')
     setSaving(true)
-    await updateAt(roomCode, 'finaleConfig', { customMessage: msgDraft })
-    setSaving(false)
-    setEditingMsg(false)
+    try {
+      await updateAt(roomCode, 'finaleConfig', { customMessage: msgDraft })
+      setEditingMsg(false)
+    } catch (error) { setMessageError(`메시지를 저장하지 못했습니다. ${error.message}`) }
+    finally { setSaving(false) }
   }
   const resetMessage = async () => {
-    await updateAt(roomCode, 'finaleConfig', { customMessage: null })
-    setEditingMsg(false)
+    setMessageError('')
+    setSaving(true)
+    try {
+      await updateAt(roomCode, 'finaleConfig', { customMessage: null })
+      setEditingMsg(false)
+    } catch (error) { setMessageError(`메시지를 되돌리지 못했습니다. ${error.message}`) }
+    finally { setSaving(false) }
   }
+
+  if (role === 'student') return <StudentJourneyFinale archive={archive} message={displayMessage} />
 
   return (
     <div className="space-y-8">
+      <Link to="/journey-records" className="inline-block rounded-xl bg-indigo-600 text-white px-4 py-2 font-bold text-sm">학생별 기록 조회 · 일괄 PDF 저장</Link>
+      {(archive.error || messageError) && <p role="alert" className="text-red-700 whitespace-pre-wrap">{archive.error || messageError}</p>}
       {/* 피날레 헤더 */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-pink-500 via-violet-500 to-indigo-600 p-6 text-white shadow-xl">
         <div className="absolute inset-0 opacity-10">
           {Array.from({ length: 12 }).map((_, i) => (
-            <span key={i} className="absolute text-3xl" style={{ top: `${Math.random() * 90}%`, left: `${Math.random() * 90}%` }}>
+            <span key={i} className="absolute text-3xl" style={{ top: `${(i * 37 + 13) % 90}%`, left: `${(i * 23 + 7) % 90}%` }}>
               {['⭐','🎉','🏆','✨','🌟'][i % 5]}
             </span>
           ))}
@@ -159,6 +117,50 @@ export default function ClassJourneyFinale() {
           )}
         </div>
       </div>
+
+      {/* 마무리 메시지 */}
+      <section className="bg-gradient-to-br from-indigo-50 to-pink-50 border-2 border-indigo-200 rounded-3xl p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-black text-indigo-800 text-lg">💌 마무리 메시지</h3>
+          {role === 'teacher' && !editingMsg && (
+            <button onClick={startEdit}
+              className="text-xs px-3 py-1 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-100 font-semibold">
+              ✏️ 수정
+            </button>
+          )}
+        </div>
+
+        {editingMsg ? (
+          <div className="space-y-3">
+            <textarea
+              value={msgDraft}
+              onChange={(e) => setMsgDraft(e.target.value)}
+              rows={6}
+              className="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+            />
+            <div className="flex gap-2">
+              <button onClick={saveMessage} disabled={saving}
+                className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm disabled:opacity-50 hover:bg-indigo-700">
+                {saving ? '저장 중...' : '💾 저장'}
+              </button>
+              <button onClick={resetMessage} disabled={saving}
+                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
+                기본값
+              </button>
+              <button onClick={() => setEditingMsg(false)}
+                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
+                취소
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-gray-800 whitespace-pre-wrap leading-relaxed text-base font-medium text-center">
+            {displayMessage}
+          </p>
+        )}
+
+        <div className="text-center text-3xl pt-2">🇰🇷✨</div>
+      </section>
 
       {/* 학급 타임라인 */}
       <section>
@@ -221,50 +223,6 @@ export default function ClassJourneyFinale() {
             })}
           </div>
         </div>
-      </section>
-
-      {/* 마무리 메시지 */}
-      <section className="bg-gradient-to-br from-indigo-50 to-pink-50 border-2 border-indigo-200 rounded-3xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-black text-indigo-800 text-lg">💌 마무리 메시지</h3>
-          {role === 'teacher' && !editingMsg && (
-            <button onClick={startEdit}
-              className="text-xs px-3 py-1 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-100 font-semibold">
-              ✏️ 수정
-            </button>
-          )}
-        </div>
-
-        {editingMsg ? (
-          <div className="space-y-3">
-            <textarea
-              value={msgDraft}
-              onChange={(e) => setMsgDraft(e.target.value)}
-              rows={6}
-              className="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
-            />
-            <div className="flex gap-2">
-              <button onClick={saveMessage} disabled={saving}
-                className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm disabled:opacity-50 hover:bg-indigo-700">
-                {saving ? '저장 중...' : '💾 저장'}
-              </button>
-              <button onClick={resetMessage}
-                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
-                기본값
-              </button>
-              <button onClick={() => setEditingMsg(false)}
-                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
-                취소
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-gray-800 whitespace-pre-wrap leading-relaxed text-base font-medium text-center">
-            {displayMessage}
-          </p>
-        )}
-
-        <div className="text-center text-3xl pt-2">🇰🇷✨</div>
       </section>
     </div>
   )

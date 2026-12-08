@@ -16,6 +16,7 @@ import StudentWorkflowProgress from '../components/shared/StudentWorkflowProgres
 import HighlightBox from '../components/shared/HighlightBox'
 import { useWorkflow } from '../lib/use-workflow'
 import { getReflectionGalleryEntries } from '../lib/reflection-gallery'
+import PublicationExclusions from '../components/teacher/PublicationExclusions'
 
 const SORTS = [
   { id: 'recent',  label: '최신순' },
@@ -43,6 +44,7 @@ function ReflectionPage({ previewMode = false }) {
 
   const roomCode    = useGameStore((s) => s.roomCode)
   const myStudentId = useGameStore((s) => s.myStudentId)
+  const excludedStudentIds = useGameStore((s) => s.config?.publicationExcludedStudentIds)
 
   const [reflectionsMap, setReflectionsMap] = useState({})
   const [reflectionsLoaded, setReflectionsLoaded] = useState(false)
@@ -68,8 +70,8 @@ function ReflectionPage({ previewMode = false }) {
   )
 
   // 갤러리용 필터 + 정렬
-  const reflections = useMemo(() => getReflectionGalleryEntries(reflectionsMap, { isTeacher, myStudentId, sort }),
-    [reflectionsMap, isTeacher, myStudentId, sort])
+  const reflections = useMemo(() => getReflectionGalleryEntries(reflectionsMap, { isTeacher, myStudentId, sort, excludedStudentIds }),
+    [reflectionsMap, isTeacher, myStudentId, sort, excludedStudentIds])
 
   // 단계별 학생 UI 렌더
   const renderStudentStep = () => {
@@ -238,6 +240,9 @@ function ReflectionPage({ previewMode = false }) {
         </header>
 
         {/* 교사: 항상 승인 큐 + 전체 갤러리 표시 */}
+        {isTeacher && (
+          <PublicationExclusions />
+        )}
         {isTeacher && (
           <div className="grid lg:grid-cols-4 gap-4">
             <div className="lg:col-span-1 space-y-4">

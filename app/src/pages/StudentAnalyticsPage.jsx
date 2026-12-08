@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import RoomBar from '../components/shared/RoomBar'
 import useGameStore from '../store/gameStore'
 import { subscribe } from '../lib/rtdb-helpers'
@@ -515,6 +515,7 @@ function StudentAnalyticsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link to="/journey-records" className="px-3 py-1.5 text-sm rounded-lg bg-indigo-600 text-white">학습 기록·PDF</Link>
             <button
               onClick={onCSV}
               className="px-3 py-1.5 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"

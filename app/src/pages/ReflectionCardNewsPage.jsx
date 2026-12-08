@@ -12,22 +12,28 @@ export default function ReflectionCardNewsPage() {
   const role = useGameStore((s) => s.role)
   const myStudentId = useGameStore((s) => s.myStudentId)
   const [snapshot, setSnapshot] = useState({ roomCode: null, data: {}, error: '' })
+  const [exclusions, setExclusions] = useState({ roomCode: null, ids: {}, error: '' })
   const canRead = !!roomCode && params.get('room') === roomCode
     && (role === 'teacher' || (role === 'student' && !!myStudentId))
   const sort = params.get('sort') === 'empathy' ? 'empathy' : 'recent'
 
   useEffect(() => {
     if (!canRead) return
-    return subscribe(roomCode, 'reflections',
+    const unsubs = [subscribe(roomCode, 'reflections',
       (data) => setSnapshot({ roomCode, data: data || {}, error: '' }),
-      (error) => setSnapshot({ roomCode, data: {}, error: `카드뉴스를 불러오지 못했습니다: ${error.message}` }))
+      (error) => setSnapshot({ roomCode, data: {}, error: `카드뉴스를 불러오지 못했습니다: ${error.message}` })),
+    subscribe(roomCode, 'config/publicationExcludedStudentIds',
+      (ids) => setExclusions({ roomCode, ids: ids || {}, error: '' }),
+      (error) => setExclusions({ roomCode, ids: {}, error: `게시 제외 설정을 불러오지 못했습니다: ${error.message}` })),
+    ]
+    return () => unsubs.forEach((unsubscribe) => unsubscribe?.())
   }, [roomCode, canRead])
 
   const cards = useMemo(() => {
-    if (!canRead || snapshot.roomCode !== roomCode) return []
-    return getReflectionGalleryEntries(snapshot.data, { isTeacher: role === 'teacher', myStudentId, sort })
+    if (!canRead || snapshot.roomCode !== roomCode || exclusions.roomCode !== roomCode || snapshot.error || exclusions.error) return []
+    return getReflectionGalleryEntries(snapshot.data, { isTeacher: role === 'teacher', myStudentId, sort, excludedStudentIds: exclusions.ids })
       .filter((reflection) => formatCanvaViewUrl(reflection.canvaUrl))
-  }, [snapshot, roomCode, role, myStudentId, sort, canRead])
+  }, [snapshot, exclusions, roomCode, role, myStudentId, sort, canRead])
   const index = Math.max(0, cards.findIndex((reflection) => reflection.id === params.get('reflectionId')))
   const current = cards[index]
   const author = current ? `${current.authorNumber}번 ${current.authorNickname || ''}`.trim() : ''
@@ -45,8 +51,8 @@ export default function ReflectionCardNewsPage() {
   }
 
   const message = !canRead ? '정리글벽에서 카드뉴스를 다시 열어 주세요.'
-    : snapshot.roomCode !== roomCode ? '카드뉴스를 불러오는 중입니다.'
-    : snapshot.error || (!current ? '볼 수 있는 카드뉴스가 없습니다.' : '')
+    : snapshot.error || exclusions.error || (snapshot.roomCode !== roomCode || exclusions.roomCode !== roomCode ? '카드뉴스를 불러오는 중입니다.'
+      : !current ? '볼 수 있는 카드뉴스가 없습니다.' : '')
 
   return (
     <div className="flex h-dvh flex-col bg-zinc-100 text-zinc-900">
@@ -78,7 +84,7 @@ export default function ReflectionCardNewsPage() {
       </header>
       <main className="relative min-h-0 flex-1">
         {message ? (
-          <p role={snapshot.error ? 'alert' : 'status'} className="p-6 text-center text-sm text-zinc-600">{message}</p>
+          <p role={snapshot.error || exclusions.error ? 'alert' : 'status'} className="p-6 text-center text-sm text-zinc-600">{message}</p>
         ) : (
           <iframe key={current.id} src={formatCanvaEmbedUrl(formatCanvaViewUrl(current.canvaUrl))} title={`${author} 카드뉴스`}
             allowFullScreen className="absolute inset-0 h-full w-full border-0" />

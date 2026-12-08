@@ -26,6 +26,7 @@ import TVBoardPage from './pages/TVBoardPage'
 import JourneyViewPage from './pages/JourneyViewPage'
 import TVExecutiveBoardPage from './pages/TVExecutiveBoardPage'
 import ReflectionCardNewsPage from './pages/ReflectionCardNewsPage'
+import JourneyRecordsPage from './pages/JourneyRecordsPage'
 import './App.css'
 
 function App() {
@@ -154,6 +155,7 @@ function App() {
         <Route path="/journey" element={<JourneyViewPage />} />
         <Route path="/teacher" element={<TeacherDashboard />} />
         <Route path="/analytics" element={<StudentAnalyticsPage />} />
+        <Route path="/journey-records" element={<JourneyRecordsPage />} />
         <Route path="/gallery" element={<PosterGalleryPage />} />
         <Route path="/super-admin" element={<SuperAdminPage />} />
         <Route path="/share" element={<QrSharePage />} />

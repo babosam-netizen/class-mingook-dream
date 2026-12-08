@@ -3,8 +3,35 @@
 .journey-book-heading h2 { font-size: 26px; font-weight: 900; margin: 6px 0; }
 .journey-book-heading p, .journey-book-hint { color: #64748b; font-size: 13px; }
 .journey-record-book h3 { font-size: 19px; font-weight: 800; margin: 0 0 12px; }
-.journey-closing-message { border: 1px solid #c7d2fe; border-radius: 18px; background: #f0f2ff; padding: 24px; margin-bottom: 28px; }
-.journey-closing-message p, .journey-note-body { white-space: pre-wrap; margin: 0; }
+.journey-closing-message { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #e4c88380; border-radius: 28px; background: radial-gradient(ellipse at 50% 0%, #424a87 0%, #232d54 45%, #141e37 100%); color: #fff9ed; padding: 42px 30px 34px; margin-bottom: 32px; box-shadow: 0 18px 45px #18224620; text-align: center; }
+.journey-closing-message p, .journey-note-body { margin: 0; }
+.journey-note-body, .journey-closing-letter p { white-space: pre-wrap; }
+.journey-closing-content { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+.journey-closing-message .journey-closing-eyebrow { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #f2d797; }
+.journey-closing-medal { width: 86px; height: 86px; margin: 25px auto 20px; border-radius: 50%; display: grid; place-items: center; color: #f7db9b; background: linear-gradient(140deg, #f7db9b26, #f7db9b05); border: 1px solid #f7db9b80; outline: 1px solid #f7db9b20; outline-offset: 7px; }
+.journey-closing-message .journey-closing-country { font-size: 13px; color: #dedcf1; margin-bottom: 12px; }
+.journey-closing-message h3 { font-size: clamp(28px, 4vw, 42px); font-weight: 900; line-height: 1.35; letter-spacing: -1.5px; color: #fff7e4; margin: 0 0 18px; }
+.journey-closing-message .journey-closing-dedication { font-size: 15px; line-height: 1.8; color: #ede9fa; }
+.journey-closing-milestones { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 26px 0; }
+.journey-closing-milestones li { border-top: 1px solid #e4c88350; padding-top: 12px; font-size: 12px; color: #eae6f4; }
+.journey-closing-milestones span { display: block; color: #f7db9b; font-size: 10px; font-weight: 700; letter-spacing: 2px; margin-bottom: 3px; }
+.journey-closing-letter { background: #ffffff09; border: 1px solid #ffffff24; border-radius: 18px; padding: 22px 26px 26px; }
+.journey-closing-letter > svg { display: block; margin: 0 auto 10px; color: #f2d797; }
+.journey-closing-letter h4 { font-size: 12px; letter-spacing: 2px; font-weight: 600; color: #f2d797; margin: 0 0 14px; }
+.journey-closing-letter p { font-size: 16px; line-height: 1.95; color: #fffaf0; word-break: keep-all; overflow-wrap: anywhere; }
+.journey-closing-message .journey-closing-signoff { margin-top: 22px; font-size: 12px; color: #d6c6a4; }
+.journey-closing-orbit { position: absolute; z-index: 0; pointer-events: none; width: 380px; height: 380px; border: 1px solid #e4c88320; border-radius: 50%; }
+.journey-closing-orbit-one { top: -220px; left: -200px; box-shadow: 0 0 0 32px #e4c88305, 0 0 0 65px #e4c88304; }
+.journey-closing-orbit-two { bottom: -240px; right: -170px; box-shadow: 0 0 0 35px #e4c88305, 0 0 0 75px #e4c88304; }
+.journey-closing-action { position: absolute; right: 16px; top: 14px; z-index: 2; }
+.journey-closing-edit { font-size: 11px; border: 1px solid #f7db9b70; color: #f7db9b; border-radius: 8px; padding: 4px 10px; background: #ffffff08; cursor: pointer; }
+.journey-celebrate-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; margin-top: 22px; border: 1px solid #f7db9b70; border-radius: 999px; background: #f7db9b12; color: #ffe5a9; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .2s; }
+.journey-celebrate-button:hover { background: #f7db9b25; }
+.journey-celebrate-button:focus-visible { outline: 2px solid #f7db9b; outline-offset: 4px; }
+.journey-confetti { position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
+.journey-confetti span { position: absolute; top: -24px; width: 8px; height: 13px; opacity: 0; animation: journey-confetti-fall var(--confetti-duration) var(--confetti-delay) ease-in forwards; }
+@keyframes journey-confetti-fall { 0% { transform: translate3d(0, -25px, 0) rotate(0); opacity: 0; } 8% { opacity: .95; } 85% { opacity: .85; } 100% { transform: translate3d(var(--confetti-drift), 110vh, 0) rotate(var(--confetti-turn)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .journey-confetti { display: none; } .journey-celebrate-button { transition: none; } }
 .journey-last-section { margin-bottom: 32px; }
 .journey-timeline > h3 { margin-bottom: 4px; }
 .journey-record-section { border-left: 3px solid #cbd5e1; padding: 0 0 8px 20px; margin: 26px 0; }
@@ -25,16 +52,27 @@
   .journey-notes { grid-template-columns: minmax(0, 1fr); }
   .journey-record-section { padding-left: 12px; }
   .journey-note { padding: 20px 14px 16px; }
-  .journey-closing-message { padding: 18px; }
+  .journey-closing-message { padding: 34px 16px 26px; border-radius: 20px; }
+  .journey-closing-message .journey-closing-eyebrow { font-size: 10px; letter-spacing: 1px; }
+  .journey-closing-letter { padding: 18px 16px 22px; }
+  .journey-closing-letter p { font-size: 14px; }
+  .journey-closing-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 }
 @page { size: A4; margin: 16mm 14mm; }
 @media print {
   html, body { margin: 0; padding: 0; background: white; }
-  .journey-print-toolbar { display: none !important; }
+  .journey-print-toolbar, .journey-ceremony, .journey-confetti, .journey-closing-action, .journey-closing-orbit { display: none !important; }
   .journey-record-book { print-color-adjust: exact; -webkit-print-color-adjust: exact; font-size: 10pt; }
   .journey-record-book + .journey-record-book { break-before: page; }
   .journey-book-heading { margin-bottom: 14pt; padding: 0 0 10pt; }
-  .journey-closing-message { padding: 14pt; margin-bottom: 18pt; }
+  .journey-closing-message { padding: 18pt; margin-bottom: 18pt; color: #263247; background: #fffaf0; border-color: #e0c57e; overflow: visible; box-shadow: none; }
+  .journey-closing-message h3 { color: #263247; font-size: 25pt; }
+  .journey-closing-message .journey-closing-country, .journey-closing-message .journey-closing-dedication, .journey-closing-milestones li, .journey-closing-letter p { color: #334155; }
+  .journey-closing-message .journey-closing-eyebrow, .journey-closing-letter h4, .journey-closing-letter > svg, .journey-closing-milestones span, .journey-closing-message .journey-closing-signoff { color: #80602c; }
+  .journey-closing-medal { color: #997333; margin: 16pt auto; width: 55pt; height: 55pt; border-color: #c9a45c; outline-color: #e0c57e; }
+  .journey-closing-letter { background: #fffdf8; border-color: #e5d6ad; padding: 12pt; box-decoration-break: clone; }
+  .journey-closing-letter p { font-size: 10pt; orphans: 3; widows: 3; }
+  .journey-closing-milestones { margin: 14pt 0; }
   .journey-notes { display: block; }
   .journey-note { margin: 12pt 0; box-shadow: none; break-inside: auto; padding: 14pt; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .journey-note::before { display: none; }

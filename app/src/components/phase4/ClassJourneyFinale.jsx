@@ -1,3 +1,5 @@
+import JourneyClosingMessage from './JourneyClosingMessage'
+import JourneyCeremony from './JourneyCeremony'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useGameStore from '../../store/gameStore'
@@ -119,48 +121,23 @@ export default function ClassJourneyFinale() {
       </div>
 
       {/* 마무리 메시지 */}
-      <section className="bg-gradient-to-br from-indigo-50 to-pink-50 border-2 border-indigo-200 rounded-3xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-black text-indigo-800 text-lg">💌 마무리 메시지</h3>
-          {role === 'teacher' && !editingMsg && (
-            <button onClick={startEdit}
-              className="text-xs px-3 py-1 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-100 font-semibold">
-              ✏️ 수정
-            </button>
-          )}
-        </div>
-
-        {editingMsg ? (
-          <div className="space-y-3">
-            <textarea
-              value={msgDraft}
-              onChange={(e) => setMsgDraft(e.target.value)}
-              rows={6}
-              className="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
-            />
-            <div className="flex gap-2">
-              <button onClick={saveMessage} disabled={saving}
-                className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm disabled:opacity-50 hover:bg-indigo-700">
-                {saving ? '저장 중...' : '💾 저장'}
-              </button>
-              <button onClick={resetMessage} disabled={saving}
-                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
-                기본값
-              </button>
-              <button onClick={() => setEditingMsg(false)}
-                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm font-semibold hover:bg-gray-50">
-                취소
-              </button>
-            </div>
+      {editingMsg ? (
+        <section className="bg-indigo-50 border-2 border-indigo-200 rounded-3xl p-6 space-y-4">
+          <h3 className="font-black text-indigo-800 text-lg">마무리 메시지 수정</h3>
+          <textarea aria-label="마무리 메시지" value={msgDraft} onChange={(e) => setMsgDraft(e.target.value)} rows={6}
+            className="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none" />
+          <div className="flex gap-2">
+            <button onClick={saveMessage} disabled={saving} className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm disabled:opacity-50">{saving ? '저장 중...' : '저장'}</button>
+            <button onClick={resetMessage} disabled={saving} className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm">기본값</button>
+            <button onClick={() => setEditingMsg(false)} className="px-4 py-2 rounded-xl border border-gray-300 text-gray-600 text-sm">취소</button>
           </div>
-        ) : (
-          <p className="text-gray-800 whitespace-pre-wrap leading-relaxed text-base font-medium text-center">
-            {displayMessage}
-          </p>
-        )}
-
-        <div className="text-center text-3xl pt-2">🇰🇷✨</div>
-      </section>
+        </section>
+      ) : (
+        <JourneyClosingMessage message={displayMessage} countryName={countryName}
+          action={role === 'teacher' && <button onClick={startEdit} className="journey-closing-edit">메시지 수정</button>}>
+          <JourneyCeremony />
+        </JourneyClosingMessage>
+      )}
 
       {/* 학급 타임라인 */}
       <section>

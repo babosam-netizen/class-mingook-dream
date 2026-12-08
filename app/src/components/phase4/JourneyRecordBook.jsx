@@ -1,5 +1,6 @@
 import { JOURNEY_SECTIONS, RECORD_TYPES, latestReflection, recordDate, safeRecordUrl } from '../../lib/journey-records'
 import './journey-records.css'
+import JourneyClosingMessage from './JourneyClosingMessage'
 
 const STATUS_LABEL = { writing: '작성 중', pending: '검토 대기', approved: '승인 완료', rejected: '수정 요청' }
 
@@ -19,7 +20,7 @@ function RecordNote({ record, final = false, color }) {
   )
 }
 
-export default function JourneyRecordBook({ student, records, message, className, countryName, coreIssue, highlights = [], type = 'all' }) {
+export default function JourneyRecordBook({ student, records, message, className, countryName, coreIssue, highlights = [], type = 'all', ceremony }) {
   const last = latestReflection(records)
   const visible = type === 'all' ? records : records.filter((r) => r.type === type)
   const timeline = visible.filter((r) => r.id !== last?.id)
@@ -31,10 +32,7 @@ export default function JourneyRecordBook({ student, records, message, className
         <h2>{student?.number ? `${student.number}번 ` : ''}{student?.name || student?.nickname || '학생'}의 여정</h2>
         <p>{[countryName, className].filter(Boolean).join(' · ')}{type !== 'all' ? ` · ${RECORD_TYPES[type]}` : ''}</p>
       </header>
-      <section className="journey-closing-message">
-        <h3>마무리 메시지</h3>
-        <p>{message || '함께 고민하고 참여하며 더 나은 나라를 만들어 온 여러분의 여정을 응원합니다.'}</p>
-      </section>
+      <JourneyClosingMessage message={message} studentName={student?.name || student?.nickname} countryName={countryName}>{ceremony}</JourneyClosingMessage>
       {showLast && <section className="journey-last-section">
         <h3>나의 마지막 정리글</h3>
         {last ? <RecordNote record={last} final color="#fcf0f7" /> : <p className="journey-empty">아직 저장한 정리글이 없습니다.</p>}

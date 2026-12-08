@@ -5,6 +5,7 @@ import { printJourneyRecords } from '../../lib/print-journey-records'
 import JourneyRecordBook from './JourneyRecordBook'
 import { journeyActivityScores } from '../../lib/finale-message'
 import { publicationStudents } from '../../lib/publication-students'
+import JourneyCeremony from './JourneyCeremony'
 
 export default function StudentJourneyFinale({ archive, message }) {
   const studentId = useGameStore((s) => s.myStudentId)
@@ -37,7 +38,7 @@ export default function StudentJourneyFinale({ archive, message }) {
       {archive.error ? `학습 기록을 모두 불러오지 못했습니다.\n${archive.error}` : error}
       {archive.error && <button onClick={archive.retry} className="ml-3 underline">다시 불러오기</button>}
     </div>}
-    {archive.ready ? student ? <JourneyRecordBook {...report} /> : <p role="status" className="py-8 text-slate-500">학생 정보가 확인되면 나의 기록이 표시됩니다.</p>
+    {archive.ready ? student ? <JourneyRecordBook {...report} ceremony={<JourneyCeremony key={studentId} />} /> : <p role="status" className="py-8 text-slate-500">학생 정보가 확인되면 나의 기록이 표시됩니다.</p>
       : !archive.error && <p role="status" className="py-8 text-slate-500">나의 학습 기록을 모으고 있습니다…</p>}
   </div>
 }

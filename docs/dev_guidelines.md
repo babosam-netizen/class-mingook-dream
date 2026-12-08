@@ -468,3 +468,9 @@ docs/proposal_알기쉬운_이름_v1.md
 | 같은 매핑 테이블 여러 곳 | 한 곳 수정해도 다른 곳 반영 안 됨 | 원본 데이터에 필드 추가 |
 | `dataPath` 없는 SubmissionForm | `undefined/groupId` RTDB 경로 | `dataPath = 'default-path'` 기본값 |
 | Tailwind 동적 클래스 | 프로덕션 빌드에서 스타일 사라짐 | colorMap 객체에 전체 클래스 미리 선언 |
+
+
+## 시사회 스크롤·축하 연출 (2026-12-08 / v1.7.119)
+
+- `HighlightBox`는 기본적으로 활성 섹션으로 자동 이동한다. `ReflectionPage`는 일반 화면에 `autoScroll={false}`를 주고 진입/단계 변경 때만 상단으로 이동한다. 자료 갱신마다 스크롤을 되돌리거나 지연 타이머로 사용자 스크롤을 덮어쓰지 않는다. 교사 미리보기는 기존 컨테이너 이동 유지.
+- 화면 연출은 `JourneyCeremony`의 고정 포털에서 재생하고 타이머를 해제한다. 기념장 본문 `JourneyClosingMessage`와 분리하여 PDF에는 정적 내용만 보낸다. 동작 줄이기와 인쇄 스타일을 함께 제공한다.

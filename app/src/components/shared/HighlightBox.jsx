@@ -10,14 +10,15 @@ import { useEffect, useRef } from 'react'
  *   anyHighlight: 페이즈 전체에 강조 단계가 활성화 됐는가 (아니면 효과 미적용)
  *   children
  *   scrollBlock: 스크롤 위치 (start | center | end | nearest)
+ *   autoScroll: 활성 섹션으로 자동 이동할지 여부
  */
-function HighlightBox({ active, anyHighlight, children, className = '', previewMode = false, scrollBlock = 'center' }) {
+function HighlightBox({ active, anyHighlight, children, className = '', previewMode = false, scrollBlock = 'center', autoScroll = true }) {
   const ref = useRef(null)
   const wasActive = useRef(false)
 
   // active가 false → true 전이 또는 첫 마운트 시 active=true → scrollIntoView
   useEffect(() => {
-    if (active && !wasActive.current && ref.current) {
+    if (autoScroll && active && !wasActive.current && ref.current) {
       // DOM이 transform/scale을 적용한 뒤 스크롤하도록 약간 지연
       const t = setTimeout(() => {
         if (previewMode) {
@@ -46,7 +47,7 @@ function HighlightBox({ active, anyHighlight, children, className = '', previewM
       return () => clearTimeout(t)
     }
     wasActive.current = active
-  }, [active, previewMode, scrollBlock])
+  }, [active, previewMode, scrollBlock, autoScroll])
 
   if (!anyHighlight) {
     return <div ref={ref} className={className}>{children}</div>

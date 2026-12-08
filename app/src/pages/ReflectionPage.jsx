@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import RoomBar from '../components/shared/RoomBar'
 import MyJourneyTimeline from '../components/phase4/MyJourneyTimeline'
 import CanvaCardNewsStep from '../components/phase4/CanvaCardNewsStep'
@@ -61,6 +61,18 @@ function ReflectionPage({ previewMode = false }) {
 
   const currentStepId = wf.currentStep?.id || 'timeline'
 
+  // 시사회는 제목부터 읽는다. 새로고침의 이전 스크롤 복원도 이 화면에서만 막는다.
+  useLayoutEffect(() => {
+    if (previewMode) return undefined
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [previewMode])
+
+  useLayoutEffect(() => {
+    if (!previewMode) window.scrollTo({ left: 0, top: 0, behavior: 'instant' })
+  }, [roomCode, currentStepId, previewMode])
+
   // 내 정리글
   const myReflection = useMemo(() =>
     Object.entries(reflectionsMap)
@@ -92,21 +104,21 @@ function ReflectionPage({ previewMode = false }) {
 
         {/* 1단계: 나의 여정 타임라인 */}
         {currentStepId === 'timeline' && (
-          <HighlightBox active={wf.isHighlight('timeline')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('timeline')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             <MyJourneyTimeline />
           </HighlightBox>
         )}
 
         {/* 2단계: 캔바 카드뉴스 */}
         {currentStepId === 'canvanews' && (
-          <HighlightBox active={wf.isHighlight('canva')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('canva')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             <CanvaCardNewsStep />
           </HighlightBox>
         )}
 
         {/* 3단계: 정리글 작성 / 수정 */}
         {currentStepId === 'reflect' && (
-          <HighlightBox active={wf.isHighlight('editor')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('editor')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             {/* Firebase 첫 로드 전: 로딩 표시 (key 플리커 방지) */}
             {!reflectionsLoaded ? (
               <div className="flex items-center justify-center py-12 text-gray-400 text-sm gap-2">
@@ -177,7 +189,7 @@ function ReflectionPage({ previewMode = false }) {
 
         {/* 4단계: 선생님 검토 대기 (학생은 미리보기만) */}
         {currentStepId === 'approve' && (
-          <HighlightBox active={wf.isHighlight('approve')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('approve')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             <div className="space-y-4">
               <div className="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-5 text-center space-y-2">
                 <p className="text-3xl">⏳</p>
@@ -204,14 +216,14 @@ function ReflectionPage({ previewMode = false }) {
 
         {/* 5단계: 갤러리 워크 */}
         {currentStepId === 'gallery' && (
-          <HighlightBox active={wf.isHighlight('gallery')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('gallery')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             <ReflectionGallery reflections={reflections} sort={sort} setSort={setSort} role={role} />
           </HighlightBox>
         )}
 
         {/* 6단계: 피날레 */}
         {currentStepId === 'closing' && (
-          <HighlightBox active={wf.isHighlight('finale')} anyHighlight={anyHL} previewMode={previewMode}>
+          <HighlightBox active={wf.isHighlight('finale')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
             <ClassJourneyFinale />
           </HighlightBox>
         )}
@@ -260,7 +272,7 @@ function ReflectionPage({ previewMode = false }) {
         {isStudent && renderStudentStep()}
 
         {/* 여론조사 피드 (모든 단계) */}
-        <HighlightBox active={wf.isHighlight('poll')} anyHighlight={anyHL} previewMode={previewMode}>
+        <HighlightBox active={wf.isHighlight('poll')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
           <div className="mt-2">
             <PollFeed />
           </div>

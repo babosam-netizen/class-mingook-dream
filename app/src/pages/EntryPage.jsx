@@ -179,6 +179,10 @@ function EntryPage() {
         } else {
           setError('해당 번호에 이미 등록된 이름과 다릅니다. 다시 확인해 주세요.')
         }
+      } else if (e.message === 'STUDENT_IDENTITY_INCOMPLETE') {
+        setError('이 번호에 이름이 저장되지 않은 기록이 있습니다. 기존 글은 보존되어 있으니 선생님께 학생 기본정보 확인을 요청해 주세요.')
+      } else if (e.message === 'STUDENT_IDENTITY_CONFLICT') {
+        setError('같은 번호에 여러 학생 기록이 있어 입장할 기록을 확인해야 합니다. 선생님께 학생 기본정보 확인을 요청해 주세요.')
       } else {
         setError('입장 실패: ' + e.message)
       }

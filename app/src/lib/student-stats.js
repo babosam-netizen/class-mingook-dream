@@ -1,3 +1,4 @@
+import { studentName, studentNumber } from './student-identity.js'
 /**
  * 학생별 활동 통계 집계
  *
@@ -35,8 +36,8 @@ export function computeStudentStats({
 
     out[studentId] = {
       studentId,
-      number: s?.number || 0,
-      nickname: s?.nickname || '',
+      number: studentNumber(s, studentId) || 0,
+      nickname: studentName(s) || '이름 미등록',
       groupId,
       groupName: group?.name || null,
       isOnline: !!s?.isOnline,

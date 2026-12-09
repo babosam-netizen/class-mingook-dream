@@ -1,3 +1,4 @@
+import { studentLabel, studentNumber } from '../../lib/student-identity'
 import { useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { updateAt } from '../../lib/rtdb-helpers'
@@ -10,7 +11,7 @@ export default function PublicationExclusions() {
   const config = useGameStore((s) => s.config)
   const [pending, setPending] = useState(null)
   const [notice, setNotice] = useState(null)
-  const list = useMemo(() => Object.entries(students || {}).sort(([, a], [, b]) => Number(a.number) - Number(b.number)), [students])
+  const list = useMemo(() => Object.entries(students || {}).sort(([aid, a], [bid, b]) => (studentNumber(a, aid) || 100) - (studentNumber(b, bid) || 100)), [students])
   const excludedCount = list.filter(([id]) => isPublicationExcluded(config, id)).length
   if (role !== 'teacher' || !roomCode) return null
   const saving = pending?.roomCode === roomCode
@@ -32,9 +33,9 @@ export default function PublicationExclusions() {
     <p className="text-xs text-amber-800 mt-1">학생과 작성한 원본 자료는 삭제하지 않습니다.</p>
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mt-3">
       {list.map(([id, student]) => <label key={id} className={`flex items-center gap-2 text-sm rounded-lg border px-3 py-2 min-w-0 ${isPublicationExcluded(config, id) ? 'border-amber-400 bg-amber-100' : 'border-amber-200 bg-white'}`}>
-        <input type="checkbox" aria-label={`${student.number}번 ${student.name || student.nickname} 게시·저장 제외`}
+        <input type="checkbox" aria-label={`${studentLabel(student, id)} 게시·저장 제외`}
           checked={isPublicationExcluded(config, id)} disabled={saving} onChange={(e) => change(id, e.target.checked)} />
-        <span className="break-all">{student.number}번 {student.name || student.nickname}{isPublicationExcluded(config, id) ? ' · 제외' : ''}</span>
+        <span className="break-all">{studentLabel(student, id)}{isPublicationExcluded(config, id) ? ' · 제외' : ''}</span>
       </label>)}
     </div>
     {!list.length && <p className="text-sm text-amber-800 mt-2">등록된 학생이 없습니다.</p>}

@@ -1,3 +1,4 @@
+import StudentIdentityNotice from '../components/teacher/StudentIdentityNotice'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import RoomBar from '../components/shared/RoomBar'
@@ -530,6 +531,7 @@ function StudentAnalyticsPage() {
             </button>
           </div>
         </header>
+        <StudentIdentityNotice />
 
         {/* 필터 */}
         <section className="bg-white rounded-2xl shadow-sm border p-3 flex flex-wrap items-center gap-3 text-sm">

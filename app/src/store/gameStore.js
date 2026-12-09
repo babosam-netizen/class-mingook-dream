@@ -1,3 +1,4 @@
+import { resolveStudentIdentity, studentName } from '../lib/student-identity'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
@@ -382,8 +383,6 @@ const useGameStore = create(
         if (isNaN(nNum) || nNum <= 0 || nNum > 99) {
           throw new Error('유효한 번호를 입력해 주세요 (1~99).')
         }
-        const sId = `student_${nNum}`
-        const studentRef = ref(database, `rooms/${code}/students/${sId}`)
         const joinedAt = Date.now()
 
         // 방 존재 여부 확인 (없으면 입장 거부)
@@ -396,25 +395,17 @@ const useGameStore = create(
         }
         const className = snap.val()?.className || ''
 
-        // [Antigravity] 기존 데이터 확인 및 이름 불일치 방어
-        const existingSnap = await firebaseGet(studentRef)
-        const isNew = !existingSnap.exists()
-        
-        if (!isNew) {
-          const existingData = existingSnap.val()
-          // 번호는 같지만 이름이 다르면 다른 학생이 번호를 잘못 입력한 것이므로 차단
-          if (existingData?.nickname !== nickname) {
-            throw new Error('NAME_MISMATCH')
-          }
-          // (중복 접속 에러는 제거하여, 세션 꼬임 시 새로고침/재접속으로 해결할 수 있도록 허용)
-        }
+        const identity = resolveStudentIdentity(snap.val()?.students, nNum, nickname)
+        const sId = identity.studentId
+        const studentRef = ref(database, `rooms/${code}/students/${sId}`)
+        const isNew = identity.isNew
 
         await update(studentRef, {
           number: nNum,
-          nickname,
+          nickname: identity.student?.nickname || nickname,
           isOnline: true,
           lastSeen: Date.now(),
-          joinedAt: isNew ? joinedAt : (existingSnap.val()?.joinedAt || joinedAt),
+          joinedAt: isNew ? joinedAt : (identity.student?.joinedAt || joinedAt),
         })
 
         // 자동 오프라인 처리
@@ -500,6 +491,8 @@ const useGameStore = create(
         const refreshOnline = async () => {
           const { role, myStudentId } = get()
           if (role !== 'student' || !myStudentId || !code) return
+          // 이전 세션의 접속 갱신으로 이름 없는 학생 자료를 새로 만들지 않는다.
+          if (!studentName(get().students?.[myStudentId])) return
           try {
             const studentRef = ref(database, `rooms/${code}/students/${myStudentId}`)
             await update(studentRef, { 

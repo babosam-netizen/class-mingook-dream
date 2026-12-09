@@ -1,3 +1,4 @@
+import { studentName, studentNumber } from '../../lib/student-identity'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import StudentActivityMonitor from './StudentActivityMonitor'
@@ -27,8 +28,8 @@ function CompactStudentMonitor() {
     return Object.entries(students)
       .map(([sid, s]) => ({
         sid,
-        number: s?.number || 0,
-        nickname: s?.nickname || '',
+        number: studentNumber(s, sid) || 0,
+        nickname: studentName(s) || '이름 미등록',
         isOnline: !!s?.isOnline || (!!s?.lastSeen && (Date.now() - Number(s.lastSeen) < 45000)),
         isTabActive: s?.isTabActive !== false,
         sessionFinishedAtPhase: s?.sessionFinishedAtPhase || null,

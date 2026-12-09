@@ -1,3 +1,5 @@
+import { studentName, studentNumber, studentLabel } from '../../lib/student-identity'
+import StudentIdentityNotice from './StudentIdentityNotice'
 import { buildJourneyDecisions } from '../../lib/class-journey-decisions'
 import { useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
@@ -30,14 +32,14 @@ function RecordsPanel() {
   const [printing, setPrinting] = useState(false)
   const [error, setError] = useState('')
   const includedStudents = useMemo(() => publicationStudents(students, config), [students, config])
-  const list = useMemo(() => Object.entries(includedStudents).sort(([, a], [, b]) => Number(a.number) - Number(b.number)), [includedStudents])
+  const list = useMemo(() => Object.entries(includedStudents).sort(([aid, a], [bid, b]) => (studentNumber(a, aid) || 100) - (studentNumber(b, bid) || 100)), [includedStudents])
   // selection은 학급과 함께 묶어 다른 학급의 선택을 재사용하지 않는다.
   const selected = selection?.roomCode === roomCode ? selection.ids : null
   const isSelected = (id) => selected === null || selected.includes(id)
   const chosen = list.filter(([id]) => isSelected(id))
   const decisions = useMemo(() => buildJourneyDecisions({ data: archive.data, roomData, config, groups }), [archive.data, roomData, config, groups])
   const reports = useMemo(() => Object.fromEntries(list.map(([studentId, student]) => [studentId, {
-    student,
+    student: { ...student, number: studentNumber(student, studentId), name: studentName(student) || '이름 미등록' },
     records: buildJourneyRecords({ data: archive.data, students, groups, config, studentId }),
     message: finaleMessage({ customMessage: archive.data.finaleConfig?.customMessage, students: includedStudents, countryName: config?.countryName, className, coreIssue }),
     className, countryName: config?.countryName, coreIssue, decisions, highlights: journeyActivityScores(includedStudents), type,
@@ -55,6 +57,7 @@ function RecordsPanel() {
     finally { setPrinting(false) }
   }
   return <div className="space-y-5">
+    <StudentIdentityNotice />
     <PublicationExclusions />
     <section className="rounded-2xl bg-white border border-indigo-100 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,7 +84,7 @@ function RecordsPanel() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           {list.map(([id, student]) => <label key={id} className="flex items-center gap-2 text-sm rounded-lg border px-3 py-2 cursor-pointer min-w-0">
             <input type="checkbox" checked={isSelected(id)} onChange={() => toggle(id)} />
-            <span className="break-all">{student.number}번 {student.name || student.nickname}</span>
+            <span className="break-all">{studentLabel(student, id)}</span>
           </label>)}
         </div>
       </fieldset>
@@ -99,7 +102,7 @@ function RecordsPanel() {
         return <section key={id} className="rounded-2xl border bg-white p-4">
           <div className="flex justify-end mb-2"><button disabled={printing || !count} onClick={() => save([id])} className="text-sm text-indigo-700 underline disabled:opacity-40">이 학생 PDF 저장</button></div>
           <details open={chosen.length === 1 ? true : undefined}>
-            <summary className="font-bold text-slate-800 cursor-pointer">{student.number}번 {student.name || student.nickname} · {count}개 기록 펼쳐 보기</summary>
+            <summary className="font-bold text-slate-800 cursor-pointer">{studentLabel(student, id)} · {count}개 기록 펼쳐 보기</summary>
             <JourneyRecordBook {...report} />
           </details>
         </section>

@@ -481,3 +481,9 @@ docs/proposal_알기쉬운_이름_v1.md
 - `class-journey-decisions.js`는 기존 구독 자료로 학급 결과를 계산하며, `JourneyDecisionSummary`는 각 여정의 활동 기록 **뒤**에서 화면·PDF 공용으로 사용한다. PDF의 별도 HTML에는 요약 CSS도 inline으로 넣는다.
 - 과제는 root coreIssue, 선거는 종료 상태와 공식 순위, 법안은 passed/rejected, 정책·예산은 final만 확정으로 인정한다. finalDoc locked는 부처 제출이며 대통령 승인과 다르다. finalBudget=0을 보존하고 금액 없는 최종 승인 건은 합계의 불완전성을 표시한다.
 - 사건 판결은 같은 사건·모둠의 마지막 저장본으로 모으며 초안을 제외한다. 모둠별 판결과 공식 단일 판결을 섞지 않는다. 관련 법은 명시된 linkedBillId/title·사건 charges만 사용하고 추정 연결은 만들지 않는다.
+
+
+### 학생의 기존 저장 ID 유지 (v1.7.121)
+
+- 번호만으로 `student_${number}`를 재조합해 기존 학생을 찾지 않는다. `student_01`처럼 예전 형식이 남아 있으므로 `resolveStudentIdentity`로 저장된 번호·이름과 실제 ID를 함께 확인한다. 원문·투표의 작성자 ID를 자동 변경하지 않는다.
+- 이름 없는 자료를 입력한 이름으로 인수하지 않는다. 다른 이름·불완전 기록·상충 기록을 구분해 교사에게 알리고, 교사 표시에는 `studentName`/`studentNumber`/`studentLabel`을 사용한다. 번호 추론은 표시와 기존 ID 검색용이며 이름을 추정하거나 다른 기록에 합산하는 근거가 아니다.

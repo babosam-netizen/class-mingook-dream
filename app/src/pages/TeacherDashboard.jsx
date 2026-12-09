@@ -1,3 +1,4 @@
+import StudentIdentityNotice from '../components/teacher/StudentIdentityNotice'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import RoomBar from '../components/shared/RoomBar'
@@ -164,6 +165,7 @@ function TeacherDashboard() {
   return (
     <div className="min-h-screen bg-indigo-50">
       <RoomBar />
+      <div className="max-w-7xl mx-auto px-4 pt-3"><StudentIdentityNotice /></div>
 
       {/* 우상단 도구 바 — 링크 관리 / 학급 설정 / 입장QR / 갤러리 / 분석 / 영구 삭제 */}
       <div className="max-w-screen-2xl mx-auto px-4 lg:px-6 pt-3 flex items-center justify-end gap-1 flex-wrap">

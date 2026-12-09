@@ -1,3 +1,4 @@
+import { studentName, studentNumber } from '../../lib/student-identity'
 import { useEffect, useMemo, useState } from 'react'
 import useGameStore from '../../store/gameStore'
 import { subscribe } from '../../lib/rtdb-helpers'
@@ -134,8 +135,8 @@ function StudentActivityMonitor() {
 
       return {
         sid,
-        number: s?.number || 0,
-        nickname: s?.nickname || '',
+        number: studentNumber(s, sid) || 0,
+        nickname: studentName(s) || '이름 미등록',
         // lastSeen 기반 effective online — 45초 이내 하트비트가 있으면 온라인 판정.
         // onDisconnect race 로 isOnline=false 가 잠시 깜빡여도 lastSeen 이 최근이면 온라인 유지.
         isOnline: !!s?.isOnline || (!!s?.lastSeen && (Date.now() - Number(s.lastSeen) < 45000)),
@@ -182,7 +183,6 @@ function StudentActivityMonitor() {
 
   // 상세 분석 모달용 상태 [Antigravity]
   const [selectedSid, setSelectedSid] = useState(null)
-  const detailStudent = selectedSid ? students[selectedSid] : null
   const detailRow = useMemo(() => rows.find(r => r.sid === selectedSid), [rows, selectedSid])
 
   const studentDetails = useMemo(() => {
@@ -415,7 +415,7 @@ function StudentActivityMonitor() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-black">{detailStudent?.number}번 {detailStudent?.nickname} 학생 분석</h2>
+                    <h2 className="text-xl font-black">{detailRow?.number}번 {detailRow?.nickname} 학생 분석</h2>
                     {detailRow?.groupRole && (
                       <span className={`px-2 py-0.5 rounded text-[10px] font-black border border-white/30 ${
                         detailRow.groupRole === 'legislative' ? 'bg-blue-500' :

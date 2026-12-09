@@ -36,7 +36,7 @@ export default function StudentJourneyFinale({ archive, message }) {
         {printing ? 'PDF 준비 중…' : '나의 여정 PDF 저장'}
       </button>
     </div>
-    <p className="text-xs text-slate-500 mt-2">저장 창의 인쇄 대상에서 ‘PDF로 저장’을 선택하세요. 첨부 자료는 원문 링크로 담깁니다.</p>
+    <p className="text-xs text-slate-500 mt-2">저장 창의 인쇄 대상에서 ‘PDF로 저장’을 선택하세요. 첨부 자료마다 원본 하이퍼링크와 QR코드가 함께 담깁니다.</p>
     {(archive.error || error) && <div role="alert" className="my-4 rounded-xl bg-red-50 p-4 text-sm text-red-800 whitespace-pre-wrap">
       {archive.error ? `학습 기록을 모두 불러오지 못했습니다.\n${archive.error}` : error}
       {archive.error && <button onClick={archive.retry} className="ml-3 underline">다시 불러오기</button>}

@@ -88,7 +88,7 @@ function RecordsPanel() {
           </label>)}
         </div>
       </fieldset>
-      <p className="text-xs text-slate-500">한 PDF에 학생마다 새 페이지로 묶습니다. 저장 창에서 ‘PDF로 저장’을 선택하세요. 학생 원문과 모둠 공동 결과물을 구분하며, 첨부 자료는 링크로 보존합니다.</p>
+      <p className="text-xs text-slate-500">한 PDF에 학생마다 새 페이지로 묶습니다. 저장 창에서 ‘PDF로 저장’을 선택하세요. 학생 원문과 모둠 공동 결과물을 구분하며, 첨부 자료는 원본 하이퍼링크와 QR코드로 보존합니다.</p>
     </section>
     {(archive.error || error) && <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-800 text-sm whitespace-pre-wrap">
       {archive.error ? `일부 기록을 불러오지 못해 저장을 중단했습니다.\n${archive.error}` : error}

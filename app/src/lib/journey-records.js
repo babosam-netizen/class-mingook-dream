@@ -1,3 +1,4 @@
+import { journeyAttachment, uniqueAttachments } from './journey-attachments.js'
 import { journeyChoiceLabel, journeyRatingLabel, journeySectionLabel } from './journey-labels.js'
 
 // 저장된 원문으로 만드는 읽기 전용 학습 기록. 화면과 PDF가 같은 자료를 사용한다.
@@ -5,7 +6,7 @@ export const JOURNEY_SOURCES = [
   'essays', 'posters', 'candidates', 'candidateSupportStatements', 'supportStatements',
   'articles', 'branchUnits', 'branchDrafts', 'bills', 'policies', 'links', 'polls',
   'electionVotes', 'billVotes', 'juryVotes', 'debateSessions', 'comments',
-  'reflections', 'groupHistory', 'petitions', 'verdicts', 'judicialIssues', 'finaleConfig',
+  'reflections', 'groupHistory', 'petitions', 'verdicts', 'judicialIssues', 'finaleConfig', 'journalistNewspapers',
 ]
 
 export const JOURNEY_SECTIONS = [
@@ -23,7 +24,7 @@ export const RECORD_TYPES = {
   draft: '역할별 초안', bill: '법안', policy: '정책·시행령', verdict: '판결문',
   memo: '역할·재판 활동 메모', prep: '토론 준비 카드', script: '토론 대본',
   evaluation: '토론 평가', comment: '댓글·동료 평가', vote: '투표·여론조사',
-  link: '공유 자료', reflection: '정리글',
+  link: '공유 자료', reflection: '정리글', cardnews: '개인 카드뉴스', newspaper: '기자단 신문',
 }
 
 const entries = (map) => Object.entries(map || {}).filter(([, value]) => value != null)
@@ -122,20 +123,30 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
   entries(data.essays).forEach(([id, e]) => { if (mine(e)) add(`essay/${id}`, 'essay', 'p1', e, e.title,
     join(e.body, e.claim && `[주장]\n${e.claim}`, e.evidence && `[근거]\n${e.evidence}`, e.impact && `[해결 방안·기대 효과]\n${e.impact}`)) })
   entries(data.petitions).forEach(([id, p]) => { if (mine(p)) add(`petition/${id}`, 'petition', 'p1', p, p.title,
-    join(p.claim, p.evidence, p.mediaSummary, values(p.hashTags).map((tag) => `#${tag}`).join(' ')), { url: safeRecordUrl(p.mediaUrl) }) })
+    join(p.claim, p.evidence, p.mediaSummary, values(p.hashTags).map((tag) => `#${tag}`).join(' ')), { url: safeRecordUrl(p.mediaUrl), attachments: uniqueAttachments(journeyAttachment('청원 참고 자료', p.mediaUrl)) }) })
   entries(data.posters).forEach(([id, p]) => {
     if (mine(p) || groupAt(p.groupId, 10)) add(`poster/${id}`, 'poster', 'p1', p, p.title || p.slogan || '캠페인 포스터',
-      join(p.caption, p.description), { shared: !mine(p), url: safeRecordUrl(p.posterCanvaUrl || p.canvaUrl || p.imageUrl || p.posterUrl) })
+      join(p.caption, p.description), { shared: !mine(p), url: safeRecordUrl(p.posterCanvaUrl || p.canvaUrl || p.imageUrl || p.posterUrl), attachments: uniqueAttachments(
+        journeyAttachment('캠페인 포스터', p.posterCanvaUrl), journeyAttachment('캠페인 포스터', p.canvaUrl),
+        journeyAttachment('포스터 이미지', p.imageUrl, 'image'), journeyAttachment('포스터 이미지', p.posterUrl, 'image')) })
   })
   entries(data.candidates).forEach(([gid, c]) => {
     if (mine(c) || groupAt(c.groupId || gid, 20)) add(`candidate/${gid}`, 'candidate', 'p2', c,
       `${c.leaderNickname || c.candidateName || '우리 모둠'} 후보`, join(c.slogan, c.pamphlet, c.promise,
-        ...values(c.pledges).map((p) => typeof p === 'string' ? p : join(p.title, p.body, p.content))), { shared: !mine(c) })
+        ...values(c.pledges).map((p) => typeof p === 'string' ? p : join(p.title, p.body, p.content))), { shared: !mine(c), attachments: uniqueAttachments(
+          journeyAttachment('선거 포스터', c.posterCanvaUrl), journeyAttachment('선거 포스터 이미지', c.posterUrl, 'image'),
+          journeyAttachment('공약 카드뉴스', c.canvaUrl), journeyAttachment('후보 홍보 영상', c.videoCanvaUrl)) })
   })
   const supports = { ...data.supportStatements, ...data.candidateSupportStatements }
   entries(supports).forEach(([id, s]) => { if (mine(s)) add(`support/${id}`, 'support', 'p2', s, s.title, join(s.content || s.statement, s.claim, s.evidence, s.impact)) })
   entries(data.articles).forEach(([id, a]) => { if (mine(a)) add(`article/${id}`, 'article', sectionOf(a.phase, a.target || branchOf(data.debateSessions?.[a.debateSessionId])), a, a.headline || a.title, a.body || a.content) })
-  entries(data.links).forEach(([id, l]) => { if (mine(l)) add(`link/${id}`, 'link', sectionOf(l.phase || (l.type === 'news' ? 2 : 3), l.branch), l, l.title, l.summary, { url: safeRecordUrl(l.url) }) })
+  entries(data.links).forEach(([id, l]) => { if (mine(l)) add(`link/${id}`, 'link', sectionOf(l.phase || (l.type === 'news' ? 2 : 3), l.branch), l, l.title, l.summary, { url: safeRecordUrl(l.url), attachments: uniqueAttachments(journeyAttachment(l.title || '공유 자료', l.url)) }) })
+
+  entries(data.journalistNewspapers).forEach(([gid, paper]) => {
+    if (groupAt(paper.groupId || gid, 20) && paper.canvaUrl) add(`newspaper/${gid}`, 'newspaper', 'p2', paper,
+      paper.title || '우리 기자단 신문', join(paper.meetingNotes, paper.layoutPlan),
+      { shared: true, attachments: uniqueAttachments(journeyAttachment('캔바 신문', paper.canvaUrl)) })
+  })
 
   const bc = config.branchConfig || {}
   const unitMeta = {}
@@ -241,7 +252,12 @@ export function buildJourneyRecords({ data = {}, students = {}, groups = {}, con
       join(c.body, entries(c.ratings).map(([axis, n]) => `${journeyRatingLabel(axis)} ★${n}`).join(' · ')))
   })
   entries(data.reflections).forEach(([id, r]) => { if (mine(r)) add(`reflection/${id}`, 'reflection', 'p4', r, r.title || '나의 마지막 정리글', reflectionText(r),
-    { url: safeRecordUrl(r.canvaUrl || r.cardNewsUrl), status: r.status }) })
+    { url: safeRecordUrl(r.canvaUrl || r.cardNewsUrl), status: r.status, attachments: uniqueAttachments(
+      journeyAttachment('나의 카드뉴스', r.canvaUrl), journeyAttachment('나의 카드뉴스', r.cardNewsUrl), journeyAttachment('나의 카드뉴스', r.canvaCardNewsUrl)) }) })
+  const cardNews = journeyAttachment('나의 카드뉴스', students[studentId]?.canvaCardNewsUrl)
+  if (cardNews && !out.some((record) => record.attachments?.some((attachment) => attachment.url === cardNews.url))) {
+    add(`cardnews/${studentId}`, 'cardnews', 'p4', {}, '내가 만든 카드뉴스', '', { attachments: [cardNews] })
+  }
   const order = (r) => JOURNEY_SECTIONS.findIndex((s) => s.id === r.section)
   return out.sort((a, b) => order(a) - order(b) || (a.at || Number.MAX_SAFE_INTEGER) - (b.at || Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id))
 }

@@ -13,7 +13,7 @@ export async function printJourneyRecords(reports, title) {
   try {
     const { renderToStaticMarkup } = await import('react-dom/server.browser')
     if (popup.closed) throw new Error('PDF 저장 창이 닫혔습니다. 다시 눌러 주세요.')
-    const markup = reports.map((report) => renderToStaticMarkup(<JourneyRecordBook {...report} />)).join('')
+    const markup = reports.map((report) => renderToStaticMarkup(<JourneyRecordBook {...report} printMode />)).join('')
     popup.document.body.innerHTML = ''
     popup.document.title = title
     const style = popup.document.createElement('style')
@@ -29,10 +29,36 @@ export async function printJourneyRecords(reports, title) {
     popup.document.body.append(toolbar)
     popup.document.body.insertAdjacentHTML('beforeend', markup)
     await popup.document.fonts.ready
+    await waitForAttachmentImages(popup.document)
     popup.focus()
     popup.print()
   } catch (error) {
     if (!popup.closed) popup.document.body.textContent = `학습 기록을 준비하지 못했습니다. 창을 닫고 다시 시도해 주세요. ${error.message}`
     throw error
   }
+}
+
+
+async function waitForAttachmentImages(document) {
+  await Promise.all([...document.images].map((img) => new Promise((resolve) => {
+    img.loading = 'eager'
+    const finish = () => {
+      clearTimeout(timer)
+      img.removeEventListener('load', finish)
+      img.removeEventListener('error', finish)
+      if (!img.complete || !img.naturalWidth) {
+        img.hidden = true
+        img.style.display = 'none'
+        const message = document.createElement('p')
+        message.className = 'journey-attachment-unavailable'
+        message.textContent = img.closest('.journey-attachment-qr') ? 'QR을 표시하지 못했습니다. 옆의 링크로 원본을 열어 주세요.' : '이미지를 불러오지 못했습니다. 아래 원본 링크를 확인해 주세요.'
+        img.after(message)
+      }
+      resolve()
+    }
+    const timer = setTimeout(finish, 8000)
+    img.addEventListener('load', finish, { once: true })
+    img.addEventListener('error', finish, { once: true })
+    if (img.complete) finish()
+  })))
 }

@@ -82,3 +82,27 @@
   .journey-record-section { margin: 18pt 0; padding-left: 10pt; }
   .journey-book-hint { font-size: 9pt; }
 }
+
+.journey-attachments { margin-top: 18px; }
+.journey-attachment { margin: 14px 0 0; padding: 14px; background: #ffffffb8; border: 1px solid #cbd5e1; border-radius: 12px; min-width: 0; }
+.journey-attachment-image { display: block; width: 100%; max-height: 300px; object-fit: contain; background: white; border-radius: 6px; }
+.journey-attachment-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.journey-attachment-address { min-width: 0; flex: 1; }
+.journey-attachment-address strong { font-size: 12px; }
+.journey-attachment-address .journey-record-link { margin-top: 4px; }
+.journey-attachment-url { display: block; font-size: 10px; line-height: 1.5; color: #64748b; overflow-wrap: anywhere; margin-top: 4px; }
+.journey-attachment-toggle { font-size: 12px; border: 1px solid #a5b4fc; border-radius: 8px; padding: 6px 10px; color: #4338ca; background: white; margin-top: 12px; cursor: pointer; }
+.journey-attachment-frame { aspect-ratio: 4 / 3; position: relative; background: white; margin-top: 12px; }
+.journey-attachment-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.journey-attachment-qr { width: var(--qr-size); flex-shrink: 0; text-align: center; font-size: 9px; line-height: 1.4; }
+.journey-attachment-qr img { display: block; width: 100%; height: auto; background: white; }
+.journey-attachment-unavailable { color: #9a3412; font-size: 11px; }
+@media print {
+  .journey-attachment { break-inside: avoid; background: #fff; margin-top: 10pt; padding: 9pt; }
+  .journey-attachment-image { max-height: 90mm; object-fit: contain; }
+  .journey-attachment-toggle, .journey-attachment-frame { display: none !important; }
+  .journey-attachment-caption { break-inside: avoid; }
+  .journey-attachment-address strong, .journey-attachment-address .journey-record-link { font-size: 9pt; }
+  .journey-attachment-url { font-size: 8pt; }
+  .journey-attachment-qr { font-size: 8pt; }
+}

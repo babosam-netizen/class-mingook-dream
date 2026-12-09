@@ -487,3 +487,10 @@ docs/proposal_알기쉬운_이름_v1.md
 
 - 번호만으로 `student_${number}`를 재조합해 기존 학생을 찾지 않는다. `student_01`처럼 예전 형식이 남아 있으므로 `resolveStudentIdentity`로 저장된 번호·이름과 실제 ID를 함께 확인한다. 원문·투표의 작성자 ID를 자동 변경하지 않는다.
 - 이름 없는 자료를 입력한 이름으로 인수하지 않는다. 다른 이름·불완전 기록·상충 기록을 구분해 교사에게 알리고, 교사 표시에는 `studentName`/`studentNumber`/`studentLabel`을 사용한다. 번호 추론은 표시와 기존 ID 검색용이며 이름을 추정하거나 다른 기록에 합산하는 근거가 아니다.
+
+
+### 여정 첨부와 PDF QR (v1.7.122)
+
+- `journey-attachments.js`가 첨부 주소를 정리·중복 제거한다. 캔바 보기 주소만 프레임으로, 다른 주소는 이미지 또는 일반 링크로 표시. 상대 경로는 옛 uploads 파일만 허용한다. 화면/인쇄의 레거시 이미지는 `resolveImageUrl`로 실제 앱 주소에 맞춘다.
+- `JourneyAttachments`는 화면에서 필요할 때만 캔바 iframe을 마운트하고 인쇄 `printMode`에서는 원본 링크+로컬 SVG QR을 출력한다. QR 데이터에는 이름·반 코드·인증 토큰을 덧붙이지 않는다. PDF의 이미지 로딩은 제한 시간과 실패 표시가 필요하다.
+- PDF 검증 시 이미지 렌더 확인뿐 아니라 `pdfinfo -url`의 실제 링크 annotation과 래스터화한 PDF QR의 해독 주소를 비교한다. 긴 자료/일괄 저장에서 QR과 링크 블록은 페이지 경계로 쪼개지지 않게 유지한다.

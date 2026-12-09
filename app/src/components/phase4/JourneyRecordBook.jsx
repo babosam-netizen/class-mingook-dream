@@ -1,12 +1,12 @@
+import JourneyAttachments from './JourneyAttachments'
 import JourneyDecisionSummary from './JourneyDecisionSummary'
-import { JOURNEY_SECTIONS, RECORD_TYPES, latestReflection, recordDate, safeRecordUrl } from '../../lib/journey-records'
+import { JOURNEY_SECTIONS, RECORD_TYPES, latestReflection, recordDate } from '../../lib/journey-records'
 import './journey-records.css'
 import JourneyClosingMessage from './JourneyClosingMessage'
 
 const STATUS_LABEL = { writing: '작성 중', pending: '검토 대기', approved: '승인 완료', rejected: '수정 요청' }
 
-function RecordNote({ record, final = false, color }) {
-  const url = safeRecordUrl(record.url)
+function RecordNote({ record, final = false, color, printMode }) {
   return (
     <article className={`journey-note${final ? ' journey-final-writing' : ''}`} style={{ backgroundColor: color || '#fff8d5' }}>
       <div className="journey-note-meta">
@@ -15,13 +15,13 @@ function RecordNote({ record, final = false, color }) {
       </div>
       <h4>{record.title}</h4>
       {record.status && <p className="journey-note-status">{STATUS_LABEL[record.status] || '저장된 글'}</p>}
-      <p className="journey-note-body">{record.body || '작성한 본문이 없습니다.'}</p>
-      {url && <a className="journey-record-link" href={url} target="_blank" rel="noreferrer">첨부 자료 보기 · {url}</a>}
+      <p className="journey-note-body">{record.body || (record.attachments?.length || record.url ? '이 활동에서 남긴 첨부 자료입니다.' : '작성한 본문이 없습니다.')}</p>
+      <JourneyAttachments record={record} printMode={printMode} />
     </article>
   )
 }
 
-export default function JourneyRecordBook({ student, records, message, className, countryName, highlights = [], decisions = {}, type = 'all', ceremony }) {
+export default function JourneyRecordBook({ student, records, message, className, countryName, highlights = [], decisions = {}, type = 'all', ceremony, printMode = false }) {
   const last = latestReflection(records)
   const visible = type === 'all' ? records : records.filter((r) => r.type === type)
   const timeline = visible.filter((r) => r.id !== last?.id)
@@ -36,7 +36,7 @@ export default function JourneyRecordBook({ student, records, message, className
       <JourneyClosingMessage message={message} studentName={student?.name || student?.nickname} countryName={countryName}>{ceremony}</JourneyClosingMessage>
       {showLast && <section className="journey-last-section">
         <h3>나의 마지막 정리글</h3>
-        {last ? <RecordNote record={last} final color="#fcf0f7" /> : <p className="journey-empty">아직 저장한 정리글이 없습니다.</p>}
+        {last ? <RecordNote record={last} printMode={printMode} final color="#fcf0f7" /> : <p className="journey-empty">아직 저장한 정리글이 없습니다.</p>}
       </section>}
       <section className="journey-timeline">
         <h3>기록이 붙은 나의 여정 타임라인</h3>
@@ -50,7 +50,7 @@ export default function JourneyRecordBook({ student, records, message, className
           return <section key={section.id} className="journey-record-section">
             <h4 className="journey-section-heading">{section.label} <span>{notes.length}개 기록</span></h4>
             {type === 'all' && summary.length > 0 && <p className="journey-book-hint journey-class-highlights">우리 반 하이라이트 · {summary.map((a) => `${a.label} ★${a.avg.toFixed(1)}`).join(' · ')}</p>}
-            {notes.length ? <div className="journey-notes">{notes.map((record) => <RecordNote key={record.id} record={record} color={section.color} />)}</div>
+            {notes.length ? <div className="journey-notes">{notes.map((record) => <RecordNote key={record.id} record={record} printMode={printMode} color={section.color} />)}</div>
               : <p className="journey-empty">이 여정에 남긴 기록이 없습니다.</p>}
             {type === 'all' && <JourneyDecisionSummary decision={decisions[section.id]} />}
           </section>

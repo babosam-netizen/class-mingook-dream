@@ -8,8 +8,9 @@ import { journeyActivityScores } from '../../lib/finale-message'
 import { publicationStudents } from '../../lib/publication-students'
 import JourneyCeremony from './JourneyCeremony'
 
-export default function StudentJourneyFinale({ archive, message }) {
-  const studentId = useGameStore((s) => s.myStudentId)
+export default function StudentJourneyFinale({ archive, message, previewMode = false, previewStudentId = null }) {
+  const myStudentId = useGameStore((s) => s.myStudentId)
+  const studentId = previewMode ? previewStudentId : myStudentId
   const students = useGameStore((s) => s.students)
   const groups = useGameStore((s) => s.groups)
   const config = useGameStore((s) => s.config)
@@ -23,6 +24,7 @@ export default function StudentJourneyFinale({ archive, message }) {
   const student = students?.[studentId]
   const report = { student, records, message, className, countryName: config?.countryName, coreIssue, decisions, highlights: journeyActivityScores(publicationStudents(students, config)) }
   const save = async () => {
+    if (previewMode) return
     setError('')
     setPrinting(true)
     try { await printJourneyRecords([report], `민국이의 꿈_${student.number}번_${student.name || student.nickname}_나의 여정`) }
@@ -32,7 +34,7 @@ export default function StudentJourneyFinale({ archive, message }) {
   return <div className="rounded-3xl border border-indigo-100 bg-white p-4 sm:p-7 shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-slate-600">나의 글과 투표 기록을 간직해 보세요.</p>
-      <button type="button" onClick={save} disabled={!archive.ready || !student || printing} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-40">
+      <button type="button" onClick={save} disabled={previewMode || !archive.ready || !student || printing} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-40">
         {printing ? 'PDF 준비 중…' : '나의 여정 PDF 저장'}
       </button>
     </div>
@@ -41,7 +43,7 @@ export default function StudentJourneyFinale({ archive, message }) {
       {archive.error ? `학습 기록을 모두 불러오지 못했습니다.\n${archive.error}` : error}
       {archive.error && <button onClick={archive.retry} className="ml-3 underline">다시 불러오기</button>}
     </div>}
-    {archive.ready ? student ? <JourneyRecordBook {...report} ceremony={<JourneyCeremony key={studentId} />} /> : <p role="status" className="py-8 text-slate-500">학생 정보가 확인되면 나의 기록이 표시됩니다.</p>
+    {archive.ready ? student ? <JourneyRecordBook {...report} ceremony={<JourneyCeremony key={studentId} previewMode={previewMode} />} /> : <p role="status" className="py-8 text-slate-500">{previewMode ? '미리 볼 학생을 선택하면 개인 학습 기록이 표시됩니다.' : '학생 정보가 확인되면 나의 기록이 표시됩니다.'}</p>
       : !archive.error && <p role="status" className="py-8 text-slate-500">나의 학습 기록을 모으고 있습니다…</p>}
   </div>
 }

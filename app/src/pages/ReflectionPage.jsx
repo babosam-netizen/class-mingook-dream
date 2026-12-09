@@ -34,7 +34,7 @@ const STEP_GUIDE = {
   closing:   { icon: '🎬', title: '우리 반의 여정 마무리', desc: '우리 반의 여정을 함께 돌아보며 프로젝트를 마무리해요.' },
 }
 
-function ReflectionPage({ previewMode = false }) {
+function ReflectionPage({ previewMode = false, previewStudentId = null }) {
   const meta        = PHASE_META[4]
   const role        = useGameStore((s) => s.role)
   const wf          = useWorkflow()
@@ -223,8 +223,8 @@ function ReflectionPage({ previewMode = false }) {
 
         {/* 6단계: 피날레 */}
         {currentStepId === 'closing' && (
-          <HighlightBox active={wf.isHighlight('finale')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode}>
-            <ClassJourneyFinale />
+          <HighlightBox active={wf.isHighlight('finale')} anyHighlight={anyHL} previewMode={previewMode} autoScroll={previewMode} scrollBlock="start">
+            <ClassJourneyFinale previewMode={previewMode} previewStudentId={previewStudentId} />
           </HighlightBox>
         )}
       </div>
@@ -321,7 +321,7 @@ function ReflectionGallery({ reflections, sort, setSort, role }) {
           {role === 'student' && '선생님 승인 후 친구들 글이 여기 나타나요.'}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-4">
           {reflections.map((r) => (
             <ReflectionCard key={r.id} reflection={r} cardNewsSort={sort} commentsData={commentsByReflection[r.id] || EMPTY_COMMENTS} />
           ))}

@@ -38,7 +38,7 @@ function StarBar({ score, max = 5 }) {
   )
 }
 
-export default function ClassJourneyFinale() {
+export default function ClassJourneyFinale({ previewMode = false, previewStudentId = null }) {
   const roomCode   = useGameStore((s) => s.roomCode)
   const role       = useGameStore((s) => s.role)
   const roomData   = useGameStore((s) => s.roomData)
@@ -93,7 +93,7 @@ export default function ClassJourneyFinale() {
     finally { setSaving(false) }
   }
 
-  if (role === 'student') return <StudentJourneyFinale archive={archive} message={displayMessage} />
+  if (role === 'student' || previewMode) return <StudentJourneyFinale archive={archive} message={displayMessage} previewMode={previewMode} previewStudentId={previewStudentId} />
 
   return (
     <div className="space-y-8">

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import useGameStore from '../../store/gameStore'
-import { subscribe } from '../../lib/rtdb-helpers'
+import { publicationStudents } from '../../lib/publication-students'
+import { studentLabel, studentName, studentNumber } from '../../lib/student-identity'
 import { useWorkflow } from '../../lib/use-workflow'
 import Phase1Page from '../../pages/Phase1Page'
 import Phase2Page from '../../pages/Phase2Page'
@@ -28,14 +29,23 @@ function getPhase3PreviewTab(step) {
  * - 현재 페이즈에 해당하는 학생 핵심 콘텐츠를 읽기 전용으로 임베드
  * - 입력·액션은 자동 비활성, 데이터만 표시
  *
- * Phase 1 / 2 / 4 는 간소 데이터 요약 (포스터·청원·후보·정리글 카운트 등).
- * Phase 3 는 입법/행정/사법 각 탭 컴포넌트에 previewMode 전달.
+ * 실제 페이지에 previewMode 전달. 피날레는 선택한 학생의 최신 개인 기록을 표시한다.
  */
 function StudentScreenPreview() {
   const currentPhase = useGameStore((s) => s.currentPhase)
+  const roomCode = useGameStore((s) => s.roomCode)
+  const students = useGameStore((s) => s.students)
+  const config = useGameStore((s) => s.config)
+  const studentSelectId = useId()
+  const [selection, setSelection] = useState(null)
   const wf = useWorkflow()
   const highlight = wf.currentStep?.highlight
   const [phase3Tab, setPhase3Tab] = useState('legislative')
+  const previewStudents = Object.entries(publicationStudents(students, config))
+    .filter(([, student]) => studentName(student))
+    .sort(([aId, a], [bId, b]) => (studentNumber(a, aId) ?? 100) - (studentNumber(b, bId) ?? 100) || studentName(a).localeCompare(studentName(b), 'ko'))
+  const previewStudentId = selection?.roomCode === roomCode && previewStudents.some(([id]) => id === selection.studentId)
+    ? selection.studentId : previewStudents[0]?.[0] || null
 
   // 교사 워크플로 단계 id 기준으로 미리보기 탭을 고정한다.
   // article/poll 단계는 highlight가 article/poll이라 이전 탭이 남을 수 있어 stepId로 먼저 판정한다.
@@ -77,6 +87,18 @@ function StudentScreenPreview() {
           </div>
         )}
 
+        {currentPhase === 4 && wf.currentStep?.id === 'closing' && (
+          <div className="space-y-1">
+            <label htmlFor={studentSelectId} className="block text-xs font-bold text-indigo-800">개인 타임라인 미리보기 학생</label>
+            <select id={studentSelectId} value={previewStudentId || ''} disabled={!previewStudents.length}
+              onChange={(event) => setSelection({ roomCode, studentId: event.target.value })}
+              className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm">
+              {!previewStudents.length && <option value="">게시 대상 학생이 없습니다</option>}
+              {previewStudents.map(([id, student]) => <option key={id} value={id}>{studentLabel(student, id)}</option>)}
+            </select>
+          </div>
+        )}
+
         {/* 실제 학생 화면을 줌 아웃하여 스크린샷처럼 보여줌 (현재 활동 섹션으로 자동 스크롤 지원) */}
         <div 
           data-preview-container="true"
@@ -97,7 +119,7 @@ function StudentScreenPreview() {
               {currentPhase === 1 && <Phase1Page previewMode />}
               {currentPhase === 2 && <Phase2Page previewMode />}
               {currentPhase === 3 && <Phase3Page previewMode forcedTab={phase3Tab} />}
-              {currentPhase === 4 && <ReflectionPage previewMode />}
+              {currentPhase === 4 && <ReflectionPage previewMode previewStudentId={previewStudentId} />}
             </div>
           </div>
           

@@ -63,7 +63,7 @@
   html, body { margin: 0; padding: 0; background: white; }
   .journey-print-toolbar, .journey-ceremony, .journey-confetti, .journey-closing-action, .journey-closing-orbit { display: none !important; }
   .journey-record-book { print-color-adjust: exact; -webkit-print-color-adjust: exact; font-size: 10pt; }
-  .journey-record-book + .journey-record-book { break-before: page; }
+  .journey-record-book + .journey-record-book, .journey-print-student + .journey-print-student { break-before: page; }
   .journey-book-heading { margin-bottom: 14pt; padding: 0 0 10pt; }
   .journey-closing-message { padding: 18pt; margin-bottom: 18pt; color: #263247; background: #fffaf0; border-color: #e0c57e; overflow: visible; box-shadow: none; }
   .journey-closing-message h3 { color: #263247; font-size: 25pt; }
